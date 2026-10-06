@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="tr"><head><meta charset="UTF-8"><title>Sanal Piyano — Proje Çizelgesi</title>
+<style>body{font:16px/1.6 'Segoe UI',sans-serif;background:#07060c;color:#f1eaff;max-width:780px;margin:40px auto;padding:0 20px}
+h1{color:#ff3fbf}h2{color:#c48bff;margin-top:28px}code{background:#161124;padding:1px 6px;border-radius:4px}li{margin:4px 0}.ok{color:#8fd48f}.todo{color:#ffb86b}</style></head>
+<body>
+<h1>🎹 Sanal Piyano — Yol Haritası</h1>
+<p>Son güncelleme: 6 Ekim 2026 · Vite + three.js + WebAudio · çalıştır: <code>npx vite</code> → http://localhost:5173 · doğrula: <code>node verify-piano.mjs</code></p>
+
+<h2>Bitenler</h2>
+<ul>
+<li class="ok"><b>Şov görünümü</b> (varsayılan): Kassia videosu tarzında düşen neon bloklar, ışık çizgisi, parıltı tozu, bloom, 88 tuş, karakterin elleri, çubuk ve tuşlarda nota adı + parmak numarası.</li>
+<li class="ok"><b>Nota kâğıdı</b> (Şov'un solunda): çalan ölçü/nota vurgusu, ölçüye tıkla → oradan çal.</li>
+<li class="ok"><b>Sarma ve hız</b>: sürüklenebilir ilerleme, ⏮/⏭ ölçü, 0,5×/0,75×/1×, klavye kısayolları.</li>
+<li class="ok"><b>Passacaglia = Handel'in orijinali</b> (HWV 432, 64 ölçü) — IMSLP partisyonundan koordinatlarla çıkarıldı (<code>tools/passacaille-omr/</code>).</li>
+<li class="ok"><b>Gerçek piyano sesi</b>: Salamander Grand Piano V3, 4 vuruş katmanı (<code>public/samples/</code>, CC BY 3.0).</li>
+<li class="ok"><b>Passacaglia Kursu</b>: klavyeyi tanı (5 adım) + 16 bölüm × 6 seviye + final; ilerleme tarayıcıda.</li>
+<li class="ok">Karakterli 3D görünüm (Mixamo "Piano Playing"), iki kol + on parmak IK.</li>
+</ul>
+
+<h2>Sıradaki</h2>
+<ul>
+<li class="todo"><b>Çalışmayı dinleme</b>: USB MIDI klavye (Web MIDI) + bilgisayar klavyesi + ekran tuşları → bekleme modu, doğru/yanlış renk, seviyeyi otomatik geçme.</li>
+<li class="todo">Mikrofonla dinleme (akustik piyano) — ayrı tur, doğruluk ölçülmeli.</li>
+<li class="todo">Metronom + geri sayım; puan ve ilerleme istatistiği.</li>
+<li class="todo">Karakterin kafası üstten bakışta ışık çizgisinin üstünde görünüyor; 54 MB karakter dosyası sıkıştırılmalı.</li>
+<li class="todo">Parmak numaraları otomatik — öğretmen gözüyle kontrol.</li>
+</ul>
+</body></html>

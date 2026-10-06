@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.expo/
+.vite/
+# kökteki kopya: asıl dosya public/models/character.fbx
+/Piano Playing.fbx
+*.bak
+tools/passacaille-omr/*.pdf
+tools/passacaille-omr/*.pkl
+tools/passacaille-omr/*.json
+__pycache__/

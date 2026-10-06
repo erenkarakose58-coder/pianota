@@ -1,0 +1,296 @@
+// ── Şov görünümü ──────────────────────────────────────────────────────────
+// Karanlık sahne, üstten bakan ortografik kamera, gerçek 3D klavye; notalar
+// yukarıdan düşer, klavyenin arka kenarındaki ışık çizgisine değince tuş
+// notanın renginde aydınlanır, çizgi parlar, kıvılcımlar saçılır. Neon havası
+// UnrealBloomPass'tan gelir: yalnızca eşik üstü parlaklık (bloklar, çizgi,
+// kıvılcımlar, basılı tuşlar) ışır; beyaz tuşlar eşiğin altında kalır.
+//
+// Zaman TEK kaynaktan gelir: Player.songBeat(). Ses ve görüntü aynı saati okur.
+
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { createPiano, keyX, SPEC, KEY_MIN_X, KEY_MAX_X, KEYBOARD_WIDTH } from '../piano.js';
+import { MIDI_MIN, MIDI_MAX } from '../tuning.js';
+import { buildTimeline } from '../timeline.js';
+import { NoteRain } from './note-rain.js';
+import { Sparks } from './sparks.js';
+import { GlowLine } from './glow-line.js';
+import { NoteLabels } from './labels.js';
+import { loadCharacter } from '../character.js';
+import { RiggedPerformer } from '../performer-piano.js';
+
+// Renkler — referans videodan: bloklar yüksekliğe göre lavanta → pembe → kırmızı,
+// çizgi mavi-mor, basılan tuş ve patlama beyaz-lavanta. El ayrımı renkle yapılmaz.
+export const SHOW_COLORS = {
+  ramp: [new THREE.Color('#f2dcff'), new THREE.Color('#ff6ee0'), new THREE.Color('#ff2f8e'), new THREE.Color('#d3123c')],
+  line: new THREE.Color('#8f7dff'),
+  flash: new THREE.Color('#e9e0ff'),
+  keyLit: new THREE.Color('#cdb8ff'),
+  dust: new THREE.Color('#f0a6ff'),
+  bg: new THREE.Color('#000000'),
+};
+
+const LINE_Z = -SPEC.whiteLen - 0.002;   // klavyenin arka kenarı
+const WINDOW_SEC = 2.5;                  // ekranda görünen gelecek
+// Kadraj: 88 tuşun tamamı görünür; ışık çizgisi ekranın ortasında, altında eller
+// için siyah boşluk (16:9'da tuşlar yüksekliğin ~%21'i — referans videoya yakın).
+const LINE_FRAC = 0.50;                  // çizginin ekran tepesinden oranı
+
+export class ShowView {
+  /**
+   * @param {HTMLElement} container
+   * @param {{songBeat:()=>number|null, beatSec:()=>number}} clock çalar
+   */
+  constructor(container, clock) {
+    this.container = container;
+    this.clock = clock;
+    this.initialized = false;
+    this.timeline = null;
+    this._ptr = 0;            // sıradaki başlamamış nota
+    this._active = [];        // çalan notalar {n, endBeat}
+    this._prevBeat = null;
+    this._manual = [];        // serbest çalış: {midi, hand, until}
+    this.reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+  }
+
+  init() {
+    if (this.initialized) return;
+    this.initialized = true;
+    const w = this.container.clientWidth || 960, h = this.container.clientHeight || 540;
+
+    this.scene = new THREE.Scene();
+    this.scene.background = SHOW_COLORS.bg;
+
+    this.renderer = new THREE.WebGLRenderer({ antialias: true });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    this.renderer.setSize(w, h);
+    this.container.appendChild(this.renderer.domElement);
+
+    this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
+    this.camera.up.set(0, 0, -1);           // ekranın yukarısı = klavyeden uzak
+
+    // Işık: tuşlar seçilebilsin ama bloom eşiğinin altında kalsın
+    this.scene.add(new THREE.AmbientLight(0xd8d6ee, 0.55));
+    const key = new THREE.DirectionalLight(0xffffff, 0.7);
+    key.position.set(0, 3, 1.6);   // önden-üstten: tuşların ön kenarları ve siyah tuş yanları seçilsin
+    this.scene.add(key);
+
+    this.piano = createPiano({ floorDrop: 0.74 });
+    this.piano.glowStrength = 0.45;          // basılı tuş eşiği aşsın → ışısın
+    // Üstten bakınca piyano gövdesi düşme alanını kapatır: şovda yalnızca tuşlar
+    for (const c of this.piano.group.children) c.visible = c === this.piano.keysGroup;
+    this.scene.add(this.piano.group);
+
+    // Efektler piyanonun YEREL uzayında: karakter yüklenince piyano onun oturuşuna
+    // taşınır, efektler de birlikte gider
+    const stage = this.piano.group;
+    this._buildOctaveLines(stage);
+    this.rain = new NoteRain(stage, { lineZ: LINE_Z, ramp: SHOW_COLORS.ramp });
+    this.rain.setTimeline(this.timeline);   // şarkı init'ten önce seçilmiş olabilir
+    this.sparks = new Sparks(stage);
+    this.sparks.enabled = !this.reducedMotion;
+    this.labels = new NoteLabels(stage);
+    if (this._fixedPending) this.labels.setFixed(this._fixedPending);
+    this.line = new GlowLine(stage, {
+      x0: KEY_MIN_X - 0.01, x1: KEY_MAX_X + 0.01, lineZ: LINE_Z, keyLen: SPEC.whiteLen,
+      color: SHOW_COLORS.line, flashColor: SHOW_COLORS.flash,
+    });
+
+    this.composer = new EffectComposer(this.renderer);
+    this.composer.addPass(new RenderPass(this.scene, this.camera));
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.55, 0.22, 0.9);
+    this.composer.addPass(this.bloom);
+    this.composer.addPass(new OutputPass());
+
+    this.time = new THREE.Clock();
+    this._resize();
+    new ResizeObserver(() => this._resize()).observe(this.container);
+    this._loop();
+    this._loadHands();
+  }
+
+  /**
+   * Elleri getir: karakter piyanoya oturur, kamera üstten baktığı için kadrajda
+   * yalnızca eller ve ön kollar görünür (gövde kadrajın altında kalır).
+   */
+  async _loadHands() {
+    const character = await loadCharacter();
+    if (!character?.hasFingers) return;
+    try {
+      const perf = new RiggedPerformer(this.scene, character);
+      perf.attachPiano(this.piano);         // piyano (ve efektler) karakterin önüne taşınır
+      if (perf.bench) perf.bench.visible = false;
+      this.performer = perf;
+      this._frame();
+    } catch (err) {
+      console.error('[şov] eller kurulamadı', err);
+    }
+  }
+
+  /** Oktav çizgileri: her Do'nun sol kenarında ince, düşme alanı boyunca */
+  _buildOctaveLines(parent) {
+    const pts = [];
+    for (let m = MIDI_MIN; m <= MIDI_MAX; m++) {
+      const pc = m % 12;
+      if (pc !== 0) continue;
+      const x = keyX(m) - SPEC.whiteW / 2;
+      pts.push(x, 0.02, LINE_Z, x, 0.02, LINE_Z - 6);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+    parent.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x26232e })));
+  }
+
+  _resize() {
+    if (!this.initialized) return;
+    const w = this.container.clientWidth, h = this.container.clientHeight;
+    if (!w || !h) return;
+    this.renderer.setSize(w, h);
+    this.composer.setSize(w, h);
+    this._frame(w, h);
+  }
+
+  /** Kamerayı kadraja oturt: yükseklik tuş boyundan, genişlik en-boy oranından */
+  _frame(w = this.container.clientWidth, h = this.container.clientHeight) {
+    if (!w || !h) return;
+    // 88 tuşun TAMAMI görünür: genişlik klavyeye eşit, yükseklik en-boy oranından
+    const W = KEYBOARD_WIDTH + 0.02;
+    const H = W * (h / w);
+    const cx = (KEY_MIN_X + KEY_MAX_X) / 2;
+    const zTop = LINE_Z - H * LINE_FRAC;
+    const zc = zTop + H / 2;
+    const cam = this.camera;
+    cam.left = -W / 2; cam.right = W / 2; cam.top = H / 2; cam.bottom = -H / 2;
+    // Kamera piyanonun yerel uzayında kurulur, dünyaya çevrilir
+    const g = this.piano.group;
+    g.updateWorldMatrix(true, false);
+    cam.position.copy(g.localToWorld(new THREE.Vector3(cx, 3, zc)));
+    cam.up.set(0, 0, -1).transformDirection(g.matrixWorld);
+    cam.lookAt(g.localToWorld(new THREE.Vector3(cx, 0, zc)));
+    cam.updateProjectionMatrix();
+    this.viewW = W;
+    // Düşme alanı: çizgiden ekranın tepesine; bloklar bunu WINDOW_SEC'de geçer
+    const rainLen = LINE_Z - zTop;
+    this.rain.speed = Math.max(0.05, rainLen / WINDOW_SEC);
+    this.rain.setRainLength(rainLen);
+    this.sparks.material.uniforms.uScale.value = (w / W) * 0.0042 * Math.min(window.devicePixelRatio, 2);
+  }
+
+  /** Çalınacak şarkıyı değiştir */
+  setSong(song) {
+    this.timeline = song ? buildTimeline(song) : null;
+    this.rain?.setTimeline(this.timeline);
+    this._resetPlayback();
+  }
+
+  _resetPlayback() {
+    this.performer?.releaseAll();
+    for (const a of this._active) this.piano?.release(a.n.midi);
+    this._active = [];
+    this._ptr = 0;
+    this._prevBeat = null;
+  }
+
+  /** Belirli tuşları kalıcı işaretle (kursun tanışma adımları); boş dizi kaldırır */
+  showKeys(list) { this.labels?.setFixed(list); this._fixedPending = list; }
+
+  /** Serbest çalış (klavyeye tıklama): bir adımı hemen göster */
+  flash(ev, holdSec = 0.5) {
+    if (!this.initialized || !ev) return;
+    const until = performance.now() / 1000 + holdSec;
+    this.performer?.playStep(ev, holdSec);
+    for (const n of ev.notes) {
+      this._hit(n.midi, n.hand, 0.85);
+      this._manual.push({ midi: n.midi, hand: n.hand, until });
+    }
+  }
+
+  _hit(midi, hand, v) {
+    this.piano.press(midi, v, SHOW_COLORS.keyLit);
+    const x = keyX(midi);
+    this.line.hit(x, 0.7 + 0.5 * v);
+    this.sparks.emit(x, LINE_Z, SHOW_COLORS.dust, Math.round(40 + 40 * v), v);
+  }
+
+  /** Şarkı saatine göre başlayan/biten notaları işle */
+  _advance(nowBeat) {
+    const tl = this.timeline;
+    if (!tl) return;
+    if (nowBeat == null) { if (this._prevBeat != null) this._resetPlayback(); return; }
+    // Geri sıçrama (döngü / baştan) → işaretçiyi yeniden kur
+    if (this._prevBeat != null && nowBeat < this._prevBeat - 1e-6) this._resetPlayback();
+    if (this._prevBeat == null) {
+      this._ptr = 0;
+      while (this._ptr < tl.notes.length && tl.notes[this._ptr].t < nowBeat - 0.05) this._ptr++;
+    }
+    // Biten notalar
+    for (let i = this._active.length - 1; i >= 0; i--) {
+      if (this._active[i].endBeat <= nowBeat) {
+        this.piano.release(this._active[i].n.midi);
+        this._active.splice(i, 1);
+      }
+    }
+    // Başlayan notalar (sekme uykudan dönünce yığılmasın: çok gerideyse atla)
+    const started = [];
+    while (this._ptr < tl.notes.length && tl.notes[this._ptr].t <= nowBeat) {
+      const n = tl.notes[this._ptr++];
+      if (nowBeat - n.t > 0.5) continue;
+      started.push(n);
+      this._active.push({ n, endBeat: n.t + n.dur * 0.94 });
+    }
+    if (started.length) {
+      // Eller önce basar (tuşu kendi rengiyle), sonra şov ışığı tuşu kendi rengine boyar
+      if (this.performer) {
+        const R = started.filter((n) => n.hand === 'R'), L = started.filter((n) => n.hand === 'L');
+        this.performer.playStep({
+          right: R.map((n) => n.midi), left: L.map((n) => n.midi),
+          holdR: Math.max(0, ...R.map((n) => n.dur)), holdL: Math.max(0, ...L.map((n) => n.dur)), d: Math.max(0, ...L.map((n) => n.dur)),
+        }, this.clock.beatSec());
+      }
+      for (const n of started) this._hit(n.midi, n.hand, n.v);
+    }
+    this._prevBeat = nowBeat;
+  }
+
+  _loop() {
+    requestAnimationFrame(() => this._loop());
+    const dt = Math.min(this.time.getDelta(), 0.05);
+    if (!this.container.offsetParent) return;        // sekme gizli: çizme
+
+    const nowBeat = this.clock.songBeat();
+    const beatSec = this.clock.beatSec();
+    // Dururken notalar olduğu yerde donar; basılı tuşlar bırakılır, yeni vuruş tetiklenmez
+    const playing = this.clock.isPlaying ? this.clock.isPlaying() : nowBeat != null;
+    if (playing) this._advance(nowBeat);
+    else if (this._wasPlaying || this._active.length) this._resetPlayback();
+    this._wasPlaying = playing;
+
+    // Basılı notalardan parıltı tozu akmaya devam eder, tuşun üstündeki ışık söner ama kaybolmaz
+    for (const a of this._active) {
+      const x = keyX(a.n.midi);
+      this.line.hold(x, 0.35);
+      if (!this.reducedMotion) this.sparks.emit(x, LINE_Z, SHOW_COLORS.dust, Math.random() < dt * 60 ? 2 : 0, 0.4);
+    }
+
+    // Serbest çalıştaki tuşları süresi dolunca bırak
+    const now = performance.now() / 1000;
+    this._manual = this._manual.filter((m) => {
+      if (m.until > now) return true;
+      if (!this._active.some((a) => a.n.midi === m.midi)) this.piano.release(m.midi);
+      return false;
+    });
+
+    this.rain.update(nowBeat, beatSec, WINDOW_SEC);
+    const tl = this.timeline;
+    const upcoming = tl && nowBeat != null ? tl.notes.slice(this._ptr, this._ptr + 64) : [];
+    this.labels.update(this.rain.visible, upcoming, this._active.map((a) => a.n), nowBeat, beatSec);
+    this.sparks.update(dt);
+    this.line.update(dt, this.time.elapsedTime);
+    this.piano.update(dt);
+    this.performer?.update(dt);
+    this.composer.render();
+  }
+}
