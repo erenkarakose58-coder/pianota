@@ -248,17 +248,17 @@ footer {
 .sheet-clef.bass { font-size: 22px; }
 .sheet-mno { font: 400 7px 'Inter', system-ui, sans-serif; fill: #8a7660; }
 .sheet-measure { fill: transparent; transition: fill .2s; cursor: pointer; pointer-events: all; }
-.sheet-measure:hover { fill: rgba(196,139,255,.09); }
-.sheet-measure.current { fill: rgba(196,139,255,.18); }
+.sheet-measure:hover { fill: rgba(184,146,74,.10); }
+.sheet-measure.current { fill: rgba(184,146,74,.20); }
 .sheet-head { fill: #1e140c; }
 .sheet-head.hollow { fill: #faf5e8; stroke: #1e140c; stroke-width: 1.2; }
 .sheet-stem, .sheet-flag { stroke: #1e140c; stroke-width: 1; fill: none; }
 .sheet-dot { fill: #1e140c; }
 .sheet-acc { font-size: 10px; fill: #1e140c; }
-.sheet-note.playing .sheet-head { fill: #e0279f; }
-.sheet-note.playing .sheet-head.hollow { fill: #ffd6f3; stroke: #e0279f; }
-.sheet-note.playing .sheet-stem, .sheet-note.playing .sheet-flag { stroke: #e0279f; }
-.sheet-note.playing .sheet-acc, .sheet-note.playing .sheet-dot { fill: #e0279f; }
+.sheet-note.playing .sheet-head { fill: #7c2333; }
+.sheet-note.playing .sheet-head.hollow { fill: #f0d9dd; stroke: #7c2333; }
+.sheet-note.playing .sheet-stem, .sheet-note.playing .sheet-flag { stroke: #7c2333; }
+.sheet-note.playing .sheet-acc, .sheet-note.playing .sheet-dot { fill: #7c2333; }
 .icon-btn.active { border-color: var(--accent); }
 @media (max-width: 1100px) {
   .show-stage { flex-direction: column-reverse; }

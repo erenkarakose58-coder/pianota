@@ -1,0 +1,76 @@
+/* ── Şov kontrol çubuğu: klasik tema ───────────────────────────────────────
+   Koyu maun zemin, fildişi ikonlar, pirinç-altın vurgu (aktif hız, ilerleme,
+   kaydırıcı), Inter yazı. Çal düğmesi şarap kırmızısı mühür gibi öne çıkar. */
+#show-panel {
+  border: 1px solid rgba(184, 146, 74, .35);
+  border-radius: 4px;
+  box-shadow: 0 0 0 4px #17110d, 0 0 0 5px rgba(184, 146, 74, .2), 0 14px 30px rgba(0, 0, 0, .45);
+}
+.show-bar {
+  background: linear-gradient(180deg, #221a14, #17110d);
+  border-top: 1px solid rgba(184, 146, 74, .35);
+  gap: 10px; padding: 10px 16px;
+  font-family: 'Inter', system-ui, sans-serif;
+}
+.show-bar .icon-btn {
+  width: 42px; height: 42px; border-radius: 50%;
+  background: rgba(236, 224, 198, .05);
+  border: 1px solid rgba(184, 146, 74, .4);
+  color: #e6d9bd;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.show-bar .icon-btn:hover { background: rgba(216, 180, 106, .12); border-color: #d8b46a; color: #f3e6c8; box-shadow: none; }
+.show-bar .icon-btn svg { width: 18px; height: 18px; }
+/* Çal / duraklat: şarap kırmızısı mühür */
+#show-play {
+  width: 48px; height: 48px;
+  color: #f6e8cc; border-color: #3e0f19;
+  background: radial-gradient(circle at 35% 30%, #a83a4c, #7c2333 60%, #4a121c);
+  box-shadow: 0 3px 8px rgba(0, 0, 0, .45), inset 0 0 0 2px rgba(216, 180, 106, .45);
+}
+#show-play:hover { filter: brightness(1.12); color: #fff; }
+#show-play svg { width: 20px; height: 20px; }
+.show-bar .icon-btn.active { border-color: #d8b46a; color: #d8b46a; }
+
+.show-select {
+  height: 42px; border-radius: 3px; padding: 0 12px;
+  background: #1d1611; color: #ece0c6;
+  border: 1px solid rgba(184, 146, 74, .4);
+  font: 500 .92rem 'Inter', system-ui, sans-serif;
+}
+.show-select:hover { border-color: #d8b46a; }
+.show-select optgroup { color: #b8a685; font-style: normal; }
+.show-select option { color: #ece0c6; background: #1d1611; }
+
+.show-time { color: #b8a685; font: 500 .85rem 'Inter', system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.show-loading { color: #8c7b62; font: italic 500 .8rem 'Inter', system-ui, sans-serif; }
+
+/* İlerleme: ince pirinç çizgi, fildişi düğme */
+.show-progress::before { height: 4px; background: rgba(236, 224, 198, .12); border-radius: 2px; }
+#show-progress-bar { height: 4px; background: linear-gradient(90deg, #8a6a24, #d8b46a); box-shadow: none; border-radius: 2px; }
+#show-progress-bar::after {
+  right: -7px; top: -5px; width: 14px; height: 14px;
+  background: #f3e6c8; border: 2px solid #b8924a; box-shadow: 0 1px 4px rgba(0, 0, 0, .5);
+}
+
+/* Hız: ince kenarlı düğmeler, seçili olan altın */
+.speed-chips { gap: 4px; }
+.show-bar .chip {
+  height: 32px; min-width: 46px; padding: 0 10px; border-radius: 3px;
+  background: transparent; color: #b8a685;
+  border: 1px solid rgba(184, 146, 74, .35);
+  font: 600 .8rem 'Inter', system-ui, sans-serif; font-variant-numeric: tabular-nums;
+}
+.show-bar .chip:hover { color: #ece0c6; border-color: #d8b46a; }
+.show-bar .chip.active { color: #1d1611; background: linear-gradient(180deg, #e0be78, #b8924a); border-color: #8a6a24; box-shadow: none; }
+.show-speed { color: #b8a685; font: 500 .85rem 'Inter', system-ui, sans-serif; }
+.show-speed input { accent-color: #c9a24e; }
+#show-speed-value { color: #ece0c6; font-variant-numeric: tabular-nums; min-width: 3.4ch; display: inline-block; }
+
+.show-bar .icon-btn:focus-visible, .show-select:focus-visible, .show-bar .chip:focus-visible, .show-progress:focus-visible {
+  outline: 2px solid #d8b46a; outline-offset: 2px;
+}
+@media (prefers-reduced-motion: reduce) { .show-bar .icon-btn { transition: none; } }
+
+/* Alt bilgi */
+.site-foot { background: #120d0a; border-top: 1px solid rgba(184, 146, 74, .25); color: #8c7b62; font: 400 .8rem 'Inter', system-ui, sans-serif; text-align: center; padding: 10px 16px; }

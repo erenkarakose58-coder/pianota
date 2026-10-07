@@ -22,14 +22,16 @@ import { NoteLabels } from './labels.js';
 import { loadCharacter } from '../character.js';
 import { RiggedPerformer } from '../performer-piano.js';
 
-// Renkler — referans videodan: bloklar yüksekliğe göre lavanta → pembe → kırmızı,
-// çizgi mavi-mor, basılan tuş ve patlama beyaz-lavanta. El ayrımı renkle yapılmaz.
+// Renkler — gümüş tema: bloklar çizgiye yaklaştıkça parlak gümüşten (neredeyse beyaz)
+// koyu kalay grisine; çizgi, parıltı tozu ve basılan tuş soğuk gümüş-beyaz.
+// (İlk sürüm referans videodaki gibi pembe-mordu; kullanıcı gümüş istedi.)
+// El ayrımı renkle yapılmaz.
 export const SHOW_COLORS = {
-  ramp: [new THREE.Color('#f2dcff'), new THREE.Color('#ff6ee0'), new THREE.Color('#ff2f8e'), new THREE.Color('#d3123c')],
-  line: new THREE.Color('#8f7dff'),
-  flash: new THREE.Color('#e9e0ff'),
-  keyLit: new THREE.Color('#cdb8ff'),
-  dust: new THREE.Color('#f0a6ff'),
+  ramp: [new THREE.Color('#f4f6fa'), new THREE.Color('#c9cfd8'), new THREE.Color('#9aa3b0'), new THREE.Color('#6c7480')],
+  line: new THREE.Color('#aab6c8'),
+  flash: new THREE.Color('#f2f5fa'),
+  keyLit: new THREE.Color('#d6dde8'),
+  dust: new THREE.Color('#e2e8f0'),
   bg: new THREE.Color('#000000'),
 };
 

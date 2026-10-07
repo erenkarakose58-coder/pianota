@@ -35,8 +35,8 @@ function texture(midi, style, finger) {
   const nameSize = name.length > 3 ? 40 : name.length > 2 ? 46 : 54;
   if (square) {
     // tuş işareti: tuş boyunca hap, lavanta; üstte parmak numarası, altta ad
-    ctx.fillStyle = 'rgba(190,160,255,0.92)';
-    ctx.shadowColor = 'rgba(170,120,255,0.9)';
+    ctx.fillStyle = 'rgba(226,232,240,0.94)';   // gümüş (çubuklarla aynı aile)
+    ctx.shadowColor = 'rgba(200,210,225,0.9)';
     ctx.shadowBlur = 14;
     ctx.beginPath();
     ctx.roundRect(8, 8, W - 16, H - 16, W / 2 - 8);
