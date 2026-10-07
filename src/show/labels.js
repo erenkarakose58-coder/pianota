@@ -53,21 +53,19 @@ function texture(midi, style, finger) {
       ctx.fillText(name, W / 2, H / 2 + 3);
     }
   } else {
-    // çubuk etiketi: parmak numarası beyaz dairede (en önemli bilgi), altında ad
+    // çubuk etiketi: parmak numarası SİYAH dairede beyaz rakam (gümüş çubukta en net okunan),
+    // altında nota adı siyah
     if (finger) {
-      const r = W * 0.30;
-      ctx.fillStyle = 'rgba(255,255,255,0.95)';
-      ctx.beginPath(); ctx.arc(W / 2, r + 6, r, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#1a0820';
-      ctx.font = font(58);
+      const r = W * 0.34;
+      ctx.fillStyle = '#0d0d0f';
+      ctx.beginPath(); ctx.arc(W / 2, r + 4, r, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.font = font(70);
       ctx.fillText(String(finger), W / 2, r + 9);
     }
-    ctx.font = font(nameSize - 6);
-    ctx.lineWidth = 8;
-    ctx.strokeStyle = 'rgba(255,240,255,0.55)';
-    const y = finger ? H * 0.80 : H / 2;
-    ctx.strokeText(name, W / 2, y);
-    ctx.fillStyle = '#1a0820';
+    ctx.font = font(nameSize - 4);
+    const y = finger ? H * 0.82 : H / 2;
+    ctx.fillStyle = '#0d0d0f';
     ctx.fillText(name, W / 2, y);
   }
   const tex = new THREE.CanvasTexture(c);
