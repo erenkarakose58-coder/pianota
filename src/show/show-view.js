@@ -1,5 +1,7 @@
 // ── Şov görünümü ──────────────────────────────────────────────────────────
-// Karanlık sahne, üstten bakan ortografik kamera, gerçek 3D klavye; notalar
+// Karanlık sahne, üstten (çalana doğru hafif eğik) bakan ortografik kamera,
+// Karakter 3D'deki gerçek piyano: tuşlar, ahşap tuş yatağı, ön çıta, yan
+// yanaklar; ışık ve ellerin gölgesi tuşlara düşer. Notalar
 // yukarıdan düşer, klavyenin arka kenarındaki ışık çizgisine değince tuş
 // notanın renginde aydınlanır, çizgi parlar, kıvılcımlar saçılır. Neon havası
 // UnrealBloomPass'tan gelir: yalnızca eşik üstü parlaklık (bloklar, çizgi,
@@ -39,6 +41,9 @@ const LINE_Z = -SPEC.whiteLen - 0.002;   // klavyenin arka kenarı
 const WINDOW_SEC = 4.0;                  // ekranda görünen gelecek: çubuk tuşa 4 s kala belirir (hazırlanma payı)
 // Kadraj: 88 tuşun tamamı görünür; ışık çizgisi ekranın ortasında, altında eller
 // için siyah boşluk (16:9'da tuşlar yüksekliğin ~%21'i — referans videoya yakın).
+// Kamera eğimi: tam tepeden değil, çalanın tarafına bu kadar yatık → tuşların
+// önü, kalınlığı ve siyah tuşların yanı görünür (ortografik: çubuk genişliği bozulmaz)
+const TILT = 24 * Math.PI / 180;
 const LINE_FRAC = 0.62;                  // çizginin ekran tepesinden oranı (düşme alanı büyük, çubuklar uzaktan gelir)
 
 export class ShowView {
@@ -69,21 +74,34 @@ export class ShowView {
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     this.renderer.setSize(w, h);
+    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.container.appendChild(this.renderer.domElement);
 
     this.camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 10);
     this.camera.up.set(0, 0, -1);           // ekranın yukarısı = klavyeden uzak
 
-    // Işık: tuşlar seçilebilsin ama bloom eşiğinin altında kalsın
-    this.scene.add(new THREE.AmbientLight(0xd8d6ee, 0.55));
-    const key = new THREE.DirectionalLight(0xffffff, 0.7);
-    key.position.set(0, 3, 1.6);   // önden-üstten: tuşların ön kenarları ve siyah tuş yanları seçilsin
-    this.scene.add(key);
+    // Işık (Karakter 3D'deki stüdyo düzeni, karanlık sahneye göre): tepeden-arkadan
+    // gölgeli ana ışık (ellerin gölgesi tuşlara düşer, gövdeninki düşmez), çalan
+    // tarafından yumuşak dolgu (tuşların önü). Beyaz tuşlar bloom eşiğinin altında kalır.
+    this.scene.add(new THREE.AmbientLight(0xffffff, 0.3));
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x3a2e24, 0.25));
+    this.keyLight = new THREE.DirectionalLight(0xfff4e4, 0.95);
+    this.keyLight.castShadow = true;
+    this.keyLight.shadow.mapSize.set(2048, 1024);
+    this.keyLight.shadow.bias = -0.0004;
+    this.keyLight.shadow.normalBias = 0.002;
+    this.keyLight.shadow.radius = 3;
+    this.scene.add(this.keyLight, this.keyLight.target);
+    this.fillLight = new THREE.DirectionalLight(0xdce6ff, 0.22);
+    this.scene.add(this.fillLight, this.fillLight.target);
 
     this.piano = createPiano({ floorDrop: 0.74 });
     this.piano.glowStrength = 0.45;          // basılı tuş eşiği aşsın → ışısın
-    // Üstten bakınca piyano gövdesi düşme alanını kapatır: şovda yalnızca tuşlar
-    for (const c of this.piano.group.children) c.visible = c === this.piano.keysGroup;
+    // Üst gövde (isim tahtası, kasa, nota sehpası) düşme alanını kapatır: şovda tuşlar
+    // ve onları çerçeveleyen ahşap (tuş yatağı, ön çıta, yan yanaklar) kalır
+    const FRAME = new Set(['bed', 'slip', 'cheek']);
+    for (const c of this.piano.group.children) c.visible = c === this.piano.keysGroup || FRAME.has(c.name);
     this.scene.add(this.piano.group);
 
     // Efektler piyanonun YEREL uzayında: karakter yüklenince piyano onun oturuşuna
@@ -125,6 +143,8 @@ export class ShowView {
       const perf = new RiggedPerformer(this.scene, character);
       perf.attachPiano(this.piano);         // piyano (ve efektler) karakterin önüne taşınır
       if (perf.bench) perf.bench.visible = false;
+      // Kamera ellere bakar; baş kadrajın alt kenarına girmesin diye şovda gizlenir
+      this._head = character.bones.Neck || character.bones.Head || null;   // boyun da: kesik görünmesin
       this.performer = perf;
       this._frame();
     } catch (err) {
@@ -158,21 +178,32 @@ export class ShowView {
   /** Kamerayı kadraja oturt: yükseklik tuş boyundan, genişlik en-boy oranından */
   _frame(w = this.container.clientWidth, h = this.container.clientHeight) {
     if (!w || !h) return;
-    // 88 tuşun TAMAMI görünür: genişlik klavyeye eşit, yükseklik en-boy oranından
-    const W = KEYBOARD_WIDTH + 0.02;
+    // 88 tuşun TAMAMI ve yan yanakların bir kısmı görünür; yükseklik en-boy oranından
+    const W = KEYBOARD_WIDTH + 0.06;
     const H = W * (h / w);
     const cx = (KEY_MIN_X + KEY_MAX_X) / 2;
-    const zTop = LINE_Z - H * LINE_FRAC;
-    const zc = zTop + H / 2;
+    // Eğik bakışta tuş düzlemindeki L uzunluğu ekranda L·cos(TILT) görünür
+    const k = 1 / Math.cos(TILT);
+    const zTop = LINE_Z - H * LINE_FRAC * k;
+    const zc = zTop + (H / 2) * k;
     const cam = this.camera;
     cam.left = -W / 2; cam.right = W / 2; cam.top = H / 2; cam.bottom = -H / 2;
     // Kamera piyanonun yerel uzayında kurulur, dünyaya çevrilir
     const g = this.piano.group;
     g.updateWorldMatrix(true, false);
-    cam.position.copy(g.localToWorld(new THREE.Vector3(cx, 3, zc)));
+    const L = (x, y, z) => g.localToWorld(new THREE.Vector3(x, y, z));
+    cam.position.copy(L(cx, 3 * Math.cos(TILT), zc + 3 * Math.sin(TILT)));
     cam.up.set(0, 0, -1).transformDirection(g.matrixWorld);
-    cam.lookAt(g.localToWorld(new THREE.Vector3(cx, 0, zc)));
+    cam.lookAt(L(cx, 0, zc));
     cam.updateProjectionMatrix();
+    // Işıklar da piyanoya göre: ana ışık tepeden, hafif sağdan ve piyano tarafından
+    this.keyLight.position.copy(L(cx + 0.5, 2.2, -0.9));
+    this.keyLight.target.position.copy(L(cx, 0, -0.05));
+    const sc = this.keyLight.shadow.camera;
+    sc.left = -0.8; sc.right = 0.8; sc.top = 0.55; sc.bottom = -0.55; sc.near = 0.5; sc.far = 5;
+    sc.updateProjectionMatrix();
+    this.fillLight.position.copy(L(cx - 0.4, 1.2, 1.6));
+    this.fillLight.target.position.copy(L(cx, 0, -0.05));
     this.viewW = W;
     // Düşme alanı: çizgiden ekranın tepesine; bloklar bunu WINDOW_SEC'de geçer
     const rainLen = LINE_Z - zTop;
@@ -294,6 +325,7 @@ export class ShowView {
     this.line.update(dt, this.time.elapsedTime);
     this.piano.update(dt);
     this.performer?.update(dt);
+    this._head?.scale.setScalar(1e-3);
     this.composer.render();
   }
 }

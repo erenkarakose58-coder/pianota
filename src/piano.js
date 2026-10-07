@@ -10,6 +10,7 @@
 // piyano istenirse sadece buraya dokunulur.
 
 import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { MIDI_MIN, MIDI_MAX, MIDI_MIDDLE_C, isBlack } from './tuning.js';
 
 export const SPEC = {
@@ -85,9 +86,10 @@ export function createPiano({ floorDrop = 0.74 } = {}) {
   const blackBase = new THREE.MeshStandardMaterial({ color: 0x141414, roughness: 0.3 });
 
   // ── Tuşlar ──
-  const whiteGeo = new THREE.BoxGeometry(SPEC.whiteW - SPEC.gap, 0.022, SPEC.whiteLen);
+  // Kenarları hafif yuvarlatılmış tuşlar: ışık kenarda kırılır, gerçek tuş gibi seçilir
+  const whiteGeo = new RoundedBoxGeometry(SPEC.whiteW - SPEC.gap, 0.022, SPEC.whiteLen, 2, 0.0016);
   whiteGeo.translate(0, -0.011, -SPEC.whiteLen / 2);        // üst yüz y=0, ön kenar z=0
-  const blackGeo = new THREE.BoxGeometry(SPEC.blackW, 0.022 + SPEC.blackH, SPEC.blackLen);
+  const blackGeo = new RoundedBoxGeometry(SPEC.blackW, 0.022 + SPEC.blackH, SPEC.blackLen, 2, 0.0022);
   // Siyah tuş beyazın ARKA kısmında durur (çalandan uzak): z ∈ [−whiteLen, −whiteLen + blackLen]
   blackGeo.translate(0, (SPEC.blackH - 0.022) / 2, -(SPEC.whiteLen - SPEC.blackLen / 2));
 
@@ -118,15 +120,18 @@ export function createPiano({ floorDrop = 0.74 } = {}) {
   // Tuş yatağı + ön şerit (tuşların altı)
   const bed = box(halfW * 2, 0.05, SPEC.whiteLen + 0.05, trim);
   bed.position.set(cx, -0.055, -SPEC.whiteLen / 2 + 0.0);
+  bed.name = 'bed';
   group.add(bed);
   const slip = box(KEYBOARD_WIDTH + 0.01, 0.05, 0.022, trim);
   slip.position.set(cx, -0.040, 0.012);
+  slip.name = 'slip';
   group.add(slip);
 
   // Yan bloklar (tuşların iki yanı) — tepeleri tuş yüzünün biraz üstünde
   for (const sgn of [-1, 1]) {
     const cheek = box(SPEC.caseWidthPad, 0.13, SPEC.whiteLen + 0.04, lacquer);
     cheek.position.set(cx + sgn * (KEYBOARD_WIDTH / 2 + SPEC.caseWidthPad / 2 + 0.002), -0.035, -SPEC.whiteLen / 2 - 0.01);
+    cheek.name = 'cheek';
     group.add(cheek);
   }
 
