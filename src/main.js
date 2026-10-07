@@ -8,6 +8,7 @@ import { SONGS, resolveNote } from './songs.js';
 import { ThreeView } from './three-view.js';
 import { ShowView } from './show/show-view.js';
 import { SheetMusic } from './sheet.js';
+import { scoreTileDataUrl } from './art-score.js';
 import { SECTIONS, LEVELS, FINAL_LEVELS, INTRO, CourseProgress, levelSong, finalSong, roman } from './course.js';
 
 // Listede olmayan (kurs) şarkıları: id → şarkı. Başlangıçta selectSong'dan önce tanımlı olmalı.
@@ -360,7 +361,9 @@ function renderLedger() {
   cb('course-pct').textContent = `%${Math.round(progress.ratio() * 100)}`;
 }
 
+let scoreArtDone = false;
 function renderCourse() {
+  if (!scoreArtDone) { document.getElementById('art-score').style.backgroundImage = scoreTileDataUrl(); scoreArtDone = true; }
   renderLedger();
   const list = cb('course-list');
   list.innerHTML = '';

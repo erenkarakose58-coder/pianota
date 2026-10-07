@@ -9,6 +9,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600&family=Righteous&family=Playfair+Display:ital,wght@0,600;0,700;1,500&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/src/style.css" />
   <link rel="stylesheet" href="/src/course.css" />
+  <link rel="stylesheet" href="/src/course-art.css" />
 </head>
 <body>
   <header class="topbar">
@@ -96,6 +97,14 @@
     <!-- Passacaglia kursu: klasik dönem partisyon sayfası havasında -->
     <section id="course-panel" class="hidden">
       <div class="folio">
+        <!-- Arka plan: el yazması notalar + kamu malı eserler (bkz. public/art/KAYNAKLAR.md) -->
+        <div class="folio-art" aria-hidden="true">
+          <div class="art-score" id="art-score"></div>
+          <img class="art art-vitruvius" src="art/vitruvius.jpg" alt="" loading="lazy" />
+          <img class="art art-flight" src="art/ucan-makine.jpg" alt="" loading="lazy" />
+          <img class="art art-mozart" src="art/mozart.jpg" alt="" loading="lazy" />
+          <img class="art art-beethoven" src="art/beethoven.jpg" alt="" loading="lazy" />
+        </div>
         <header class="folio-head">
           <svg class="orn" viewBox="0 0 240 24" aria-hidden="true"><path d="M8 12h86M146 12h86" stroke="currentColor" stroke-width="1"/><path d="M120 3c-7 0-11 4-11 9s4 9 11 9 11-4 11-9-4-9-11-9zm0 4c3 0 5 2 5 5s-2 5-5 5-5-2-5-5 2-5 5-5z" fill="currentColor"/><path d="M94 12c6-6 10-6 15 0-5 6-9 6-15 0zM146 12c-6-6-10-6-15 0 5 6 9 6 15 0z" fill="currentColor"/><circle cx="4" cy="12" r="2" fill="currentColor"/><circle cx="236" cy="12" r="2" fill="currentColor"/></svg>
           <p class="folio-over">Süit No. 7 · HWV 432 · Londra, 1720</p>
