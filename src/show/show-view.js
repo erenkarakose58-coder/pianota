@@ -36,10 +36,10 @@ export const SHOW_COLORS = {
 };
 
 const LINE_Z = -SPEC.whiteLen - 0.002;   // klavyenin arka kenarı
-const WINDOW_SEC = 2.5;                  // ekranda görünen gelecek
+const WINDOW_SEC = 4.0;                  // ekranda görünen gelecek: çubuk tuşa 4 s kala belirir (hazırlanma payı)
 // Kadraj: 88 tuşun tamamı görünür; ışık çizgisi ekranın ortasında, altında eller
 // için siyah boşluk (16:9'da tuşlar yüksekliğin ~%21'i — referans videoya yakın).
-const LINE_FRAC = 0.50;                  // çizginin ekran tepesinden oranı
+const LINE_FRAC = 0.62;                  // çizginin ekran tepesinden oranı (düşme alanı büyük, çubuklar uzaktan gelir)
 
 export class ShowView {
   /**
@@ -103,7 +103,7 @@ export class ShowView {
 
     this.composer = new EffectComposer(this.renderer);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
-    this.bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.55, 0.22, 0.9);
+    this.bloom = new UnrealBloomPass(new THREE.Vector2(w, h), 0.42, 0.2, 0.92);
     this.composer.addPass(this.bloom);
     this.composer.addPass(new OutputPass());
 

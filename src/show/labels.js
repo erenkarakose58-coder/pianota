@@ -1,7 +1,7 @@
 // ── Nota isimleri ve parmak numaraları ────────────────────────────────────
 // İki havuz:
-//   • çubuk etiketleri: düşen her çubuğun alt ucunda PARMAK NUMARASI (büyük,
-//                      beyaz daire içinde) ve notanın adı
+//   • çubuk etiketleri: düşen her çubuğun alt ucunda tuş işaretiyle aynı gümüş hap
+//                      (parmak numarası + nota adı); kısa çubukta yalnız numara
 //   • tuş işaretleri : nota yaklaşırken İNECEĞİ tuşun üstünde adı ve parmağı ile
 //                      bir işaret belirir (1.2 s önce silik, değdiği an tam)
 // Ayrıca "sabit işaretler": kursun tanışma adımlarında belirli tuşları göstermek için.
@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { keyPoint, SPEC } from '../piano.js';
 import { isBlack, NOTE_NAMES } from '../tuning.js';
 
-const BAR_W = 0.030, BAR_H = 0.052;     // çubuk etiketi: tuş işaretiyle AYNI hap (üstte parmak, altta ad)
+const BAR_W = 0.021, BAR_H = 0.037;     // çubuk etiketi: tuş işaretiyle AYNI hap (üstte parmak, altta ad)
 const KEY_W = 0.023, KEY_H = 0.040;     // tuş işareti (tuş boyunca uzun hap)
 const POOL = 160;
 const APPROACH_SEC = 1.2;
@@ -24,16 +24,26 @@ function texture(midi, style, finger) {
   if (cache.has(key)) return cache.get(key);
   const name = NOTE_NAMES[((midi % 12) + 12) % 12];
   const c = document.createElement('canvas');
-  const square = style !== 'bar';
+  const square = style !== 'bar' && style !== 'dot';
   // Doku oranı düzlemin oranıyla aynı olmalı, yoksa yazı ezilir
-  c.width = 128; c.height = square ? Math.round(128 * KEY_H / KEY_W) : Math.round(128 * BAR_H / BAR_W);
+  c.width = 128; c.height = style === 'dot' ? 128 : square ? Math.round(128 * KEY_H / KEY_W) : Math.round(128 * BAR_H / BAR_W);
   const ctx = c.getContext('2d');
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   const W = c.width, H = c.height;
   const font = (size, w = 800) => `${w} ${size}px Poppins, "Segoe UI", sans-serif`;
   const nameSize = name.length > 3 ? 40 : name.length > 2 ? 46 : 54;
-  if (square) {
+  if (style === 'dot') {
+    // kısa çubuk: hap sığmaz, aynı gümüş zeminde yalnız parmak numarası (yuvarlak)
+    ctx.fillStyle = 'rgba(246,248,252,0.97)';
+    ctx.beginPath(); ctx.arc(W / 2, H / 2, W / 2 - 8, 0, Math.PI * 2); ctx.fill();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = 'rgba(25,28,36,0.55)';
+    ctx.stroke();
+    ctx.fillStyle = '#12051c';
+    ctx.font = font(84, 800);
+    ctx.fillText(String(finger || name), W / 2, H / 2 + 4);
+  } else if (square) {
     // tuş işareti: tuş boyunca hap, lavanta; üstte parmak numarası, altta ad
     ctx.fillStyle = 'rgba(246,248,252,0.97)';   // açık gümüş-beyaz hap
     ctx.shadowColor = 'rgba(200,210,225,0.9)';
@@ -120,12 +130,15 @@ export class NoteLabels {
     if (this.enabled) {
       for (const v of visible) {
         if (i >= this.bars.length) break;
-        if (v.len < BAR_H * 0.45) continue;     // erimek üzere olan kısa parça: yazı sığmaz
+        const full = v.len > BAR_H * 1.15;
+        if (!full && (v.len < BAR_W * 0.9 || !v.finger)) continue;   // yazı sığmaz
         const m = this.bars[i++];
-        setMap(m, texture(v.midi, 'white', v.finger));   // tuştaki işaretle aynı görünüm
+        // uzun çubukta tuştaki işaretle aynı hap; kısa çubukta (hap taşardı) yuvarlak numara
+        setMap(m, texture(v.midi, full ? 'white' : 'dot', v.finger));
+        m.scale.z = full ? 1 : BAR_W / BAR_H;
         m.position.x = v.x;
-        // çubuğun alt (çizgiye yakın) ucunda; çubuk kısaysa ortasında
-        m.position.z = v.len > BAR_H * 1.2 ? v.zb - BAR_H * 0.55 : v.zb - v.len / 2;
+        // çubuğun alt (çizgiye yakın) ucunda; kısa çubukta ortasında
+        m.position.z = full ? v.zb - BAR_H * 0.55 : v.zb - v.len / 2;
         m.visible = true;
       }
     }

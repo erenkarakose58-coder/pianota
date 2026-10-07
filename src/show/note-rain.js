@@ -79,7 +79,7 @@ export class NoteRain {
     geo.setAttribute('iSize', this.iSize);
 
     this.uniforms = {
-      uIntensity: { value: 1.35 },
+      uIntensity: { value: 1.0 },   // gümüşte fazla parlama ışık sütunu gibi duruyordu
       uLineZ: { value: lineZ },
       uRainLen: { value: 0.3 },
       uRamp0: { value: ramp[0] }, uRamp1: { value: ramp[1] },
@@ -122,7 +122,7 @@ export class NoteRain {
       const zt = this.lineZ - (end - nowBeat) * k;               // uzak uç
       const len = zb - zt;
       if (len <= 0.0005) continue;
-      const w = isBlack(n.midi) ? SPEC.blackW * 0.95 : SPEC.whiteW * 0.78;
+      const w = isBlack(n.midi) ? SPEC.blackW * 1.0 : SPEC.whiteW * 0.9;
       this._m.makeScale(w, 1, len).setPosition(keyX(n.midi), 0, (zb + zt) / 2);
       this.mesh.setMatrixAt(i, this._m);
       this.iSize.setXY(i, w, len);
