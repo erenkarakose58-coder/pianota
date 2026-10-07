@@ -306,6 +306,18 @@ sheetBtn.addEventListener('click', () => {
   sheetBtn.setAttribute('aria-pressed', String(visible));
   sheetBtn.setAttribute('aria-label', visible ? 'Nota kâğıdını gizle' : 'Nota kâğıdını göster');
 });
+// Görünüm: düz (varsayılan) ↔ gerçekçi piyano; seçim bu tarayıcıda hatırlanır
+const realBtn = document.getElementById('show-real');
+function applyReal(on) {
+  show.setRealistic(on);
+  realBtn.classList.toggle('active', on);
+  realBtn.setAttribute('aria-pressed', String(on));
+  try { localStorage.setItem('showRealistic', on ? '1' : '0'); } catch { /* depolama kapalı */ }
+}
+let realOn = false;
+try { realOn = localStorage.getItem('showRealistic') === '1'; } catch { /* depolama kapalı */ }
+applyReal(realOn);
+realBtn.addEventListener('click', () => applyReal(!show.realistic));
 document.getElementById('show-full').addEventListener('click', () => {
   const panel = document.getElementById('show-panel');
   if (document.fullscreenElement) document.exitFullscreen();
