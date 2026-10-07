@@ -21,7 +21,7 @@ import { solveElbow } from './performer.js';
 import { FINGER_BONE_KEYS } from './character.js';
 import { SPEC, keyX, keyPoint } from './piano.js';
 import { isBlack } from './tuning.js';
-import { assignFingers, FINGER_X, START_CENTER } from './fingering.js';
+import { assignFingers, centerFor, FINGER_X, START_CENTER } from './fingering.js';
 
 const STEP = SPEC.whiteW;
 
@@ -337,7 +337,15 @@ export class RiggedPerformer {
       const hold = Math.max(0.08, beats * beatSec * 0.92);
 
       this._releaseHand(hand);
-      const { fingers, center } = this._assign(hand, midis);
+      const given = hand.side === 'Right' ? ev.fingersR : ev.fingersL;
+      const src = hand.side === 'Right' ? ev.right : ev.left;
+      let fingers, center;
+      if (given && given.length === src.length && given.every((f) => f >= 1 && f <= 5)) {
+        // şov zaman çizelgesinden gelen parmaklar (notalarla aynı sırada) → artan notaya göre diz
+        const byMidi = new Map(src.map((m, k) => [m, given[k]]));
+        fingers = midis.map((m) => byMidi.get(m));
+        center = centerFor(hand.dir, midis, fingers);
+      } else ({ fingers, center } = this._assign(hand, midis));
       hand.center = center;
       midis.forEach((midi, i) => {
         hand.notes.push({ midi, finger: fingers[i] - 1, releaseAt: this.time + hold });

@@ -39,6 +39,7 @@ export function resolveNote(note) {
   if (!right.length && !left.length) return null;
   return {
     kind: 'step', right, left, d: note.d, holdR: note.hr ?? note.d, holdL: note.hl ?? note.d,
+    fingersR: note.fr || null, fingersL: note.fl || null,   // ders adımlarında elle verilen parmaklar
     v: note.v ?? 0.8, sus: note.sus ?? 0,
     notes: [...left.map((midi) => ({ midi, hand: 'L' })),
             ...right.map((midi) => ({ midi, hand: 'R' }))],

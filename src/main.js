@@ -443,15 +443,21 @@ function startIntro(i) {
   stopAll();
   const st = INTRO[i];
   goTab('show');
-  // tanışma adımında düşen notalar ve nota kâğıdı yok: sadece işaretli tuşlar
-  selectedSong = null;
-  show.setSong(null);
-  sheet.setSong(null);
-  show.showKeys(st.keys);
+  // hazırlık adımı da bir çalışma: çubuklar düşer, tuşlara basılır, döngüde tekrar eder
+  selectSong(st.song);
+  player.loop = true;
+  document.getElementById('chk-loop').checked = true;
+  setSpeed(st.song.course.speed);
+  show.showKeys(st.keys || []);
   showBanner({ title: `Hazırlık ${i + 1}/${INTRO.length} — ${st.title}`, hint: st.text, intro: true, hand: !!st.hand });
   cb('cb-prev').disabled = i === 0;
   cb('cb-next').textContent = i === INTRO.length - 1 ? 'Bitir' : 'İleri ▶';
-  cb('cb-listen').classList.toggle('hidden', !st.play.length);
+  cb('cb-listen').textContent = 'Baştan çal';
+  cb('cb-listen').classList.remove('hidden');
+  // "İleri/Başla" tıklaması kullanıcı hareketi: ses açılabilir, hemen çal
+  audio.ensureContext();
+  player.play();
+  setShowPlaying(true);
 }
 
 function startLevel(item) {
@@ -470,11 +476,10 @@ function startLevel(item) {
 }
 
 cb('cb-listen').addEventListener('click', () => {
-  const st = INTRO[(courseItem && courseItem.intro) || 0];
   audio.ensureContext();
-  const t0 = audio.now() + 0.05;
-  if (st.title === 'İlk el pozisyonu') audio.playNotes(st.play, t0, 0.7, 1.6);   // akor: birlikte
-  else st.play.forEach((m, k) => audio.play(m, t0 + k * 0.45, 0.7, 0.4));        // tek tek
+  player.stop();
+  player.play();
+  setShowPlaying(true);
 });
 cb('cb-prev').addEventListener('click', () => { if (courseItem && courseItem.intro > 0) startIntro(courseItem.intro - 1); });
 cb('cb-next').addEventListener('click', () => {

@@ -19,8 +19,8 @@ export function buildTimeline(song) {
     const ev = resolveNote(step);
     if (ev) {
       const v = ev.v;
-      for (const midi of ev.right) notes.push({ t: beat, dur: ev.holdR, midi, hand: 'R', v });
-      for (const midi of ev.left) notes.push({ t: beat, dur: ev.holdL, midi, hand: 'L', v });
+      ev.right.forEach((midi, k) => notes.push({ t: beat, dur: ev.holdR, midi, hand: 'R', v, finger: ev.fingersR?.[k] }));
+      ev.left.forEach((midi, k) => notes.push({ t: beat, dur: ev.holdL, midi, hand: 'L', v, finger: ev.fingersL?.[k] }));
     }
     beat += step.d;
   }

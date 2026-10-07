@@ -120,22 +120,47 @@ function firstPositions() {
   return { R: first('R'), L: first('L') };
 }
 
+// Hazırlık adımları: her biri çubukların düştüğü, tuşlara basılan küçük bir çalışma
 export const INTRO = (() => {
   const C = [24, 36, 48, 60, 72, 84, 96, 108];
   const scale = [55, 57, 58, 60, 62, 63, 66, 67];
   const pos = firstPositions();
   const fmt = (ns) => ns.map((n) => `${noteLabel(n.midi)} (${n.finger}. parmak)`).join(', ');
+  // Kısayollar: sağ / sol el tek nota, elle verilen parmakla
+  const r = (m, f, d = 1) => ({ r: [m], fr: [f], d, hr: d * 0.9, v: 0.7 });
+  const l = (m, f, d = 1) => ({ l: [m], fl: [f], d, hl: d * 0.9, v: 0.7 });
+  const rest = (d) => ({ rest: true, d });
+  const song = (i, title, notes, bpm = 72) => ({
+    id: `kurs-hazirlik-${i}`, level: 'kurs', title: `Hazırlık ${i} — ${title}`,
+    bpm, beatsPerMeasure: 4, notes, course: { intro: i - 1, speed: 1 },
+  });
   return [
-    { title: 'Siyah tuşlar ve Do', keys: C.map((midi) => ({ midi })), play: [60],
-      text: 'Siyah tuşlar 2\'li ve 3\'lü gruplar halinde dizilir. Her 2\'li grubun hemen SOLUNDAKİ beyaz tuş Do\'dur. Klavyede 8 Do var; hepsi işaretli.' },
-    { title: 'Orta Do', keys: [{ midi: 60 }], play: [60],
-      text: 'Klavyenin ortasına en yakın Do, "orta Do"dur (Do4). Sağ el genelde bunun sağında, sol el solunda çalar. Bu parça da orta Do\'nun çevresinde geçer.' },
-    { title: 'Parmak numaraları', keys: [], play: [], hand: true,
-      text: 'Her iki elde: başparmak 1, işaret 2, orta 3, yüzük 4, serçe 5. Düşen çubuklardaki beyaz dairedeki sayı hangi parmakla basacağını gösterir.' },
-    { title: 'Bu parçanın notaları', keys: scale.map((midi) => ({ midi })), play: scale,
-      text: 'Passacaglia sol minördür. Kullandığı temel notalar: Sol, La, Si♭, Do, Re, Mi♭ ve Fa♯. Si♭ ve Mi♭ siyah tuştur (bir alttaki beyazın hemen sağı); Fa♯ da siyahtır (Fa\'nın sağı).' },
-    { title: 'İlk el pozisyonu', keys: [...pos.R, ...pos.L].map((n) => ({ midi: n.midi, finger: n.finger })), play: [...pos.R, ...pos.L].map((n) => n.midi),
-      text: `Parçanın ilk akoru. Sağ el: ${fmt(pos.R)}. Sol el: ${fmt(pos.L)}. Parmakları işaretli tuşlara koy, birlikte bas ve sesi dinle.` },
+    { title: 'Siyah tuşlar ve Do', keys: C.map((midi) => ({ midi })),
+      text: 'Siyah tuşlar 2\'li ve 3\'lü gruplar halinde dizilir. Her 2\'li grubun hemen SOLUNDAKİ beyaz tuş Do\'dur. Çubuklar Do\'ları pesten tize sırayla çalıyor: düştükleri tuşa ve beyaz dairedeki parmak numarasına bak.',
+      song: song(1, 'Do\'lar', [l(36, 3), l(48, 3), r(60, 3), r(72, 3), r(84, 3), rest(1), l(48, 3), r(72, 3)]) },
+    { title: 'Orta Do', keys: [{ midi: 60 }],
+      text: 'Klavyenin ortasına en yakın Do, "orta Do"dur (Do4). Önce sağ elin başparmağı (1), sonra sol elin başparmağı (1) aynı tuşa basıyor. Bu parça orta Do\'nun çevresinde geçer.',
+      song: song(2, 'Orta Do', [r(60, 1, 2), l(60, 1, 2), r(60, 1, 2), l(60, 1, 2)]) },
+    { title: 'Parmak numaraları', hand: true,
+      text: 'İki elde de: başparmak 1, işaret 2, orta 3, yüzük 4, serçe 5. Sağ el Sol\'den Re\'ye 1-2-3-4-5 çalıyor; sonra sol el aynı beş notayı serçeden başlayarak 5-4-3-2-1 çalıyor.',
+      song: song(3, 'Parmak numaraları', [
+        r(67, 1), r(69, 2), r(70, 3), r(72, 4), r(74, 5), rest(1),
+        l(55, 5), l(57, 4), l(58, 3), l(60, 2), l(62, 1), rest(1),
+      ]) },
+    { title: 'Bu parçanın notaları', keys: [],
+      text: 'Passacaglia sol minördür: Sol, La, Si♭, Do, Re, Mi♭, Fa♯, Sol. Si♭, Mi♭ ve Fa♯ siyah tuştur. Çıkarken 3. parmaktan sonra başparmak altından geçer (Do), inerken 3. parmak başparmağın üstünden aşar.',
+      song: song(4, 'Sol minör gamı', [
+        r(67, 1), r(69, 2), r(70, 3), r(72, 1), r(74, 2), r(75, 3), r(78, 4), r(79, 5),
+        r(78, 4), r(75, 3), r(74, 2), r(72, 1), r(70, 3), r(69, 2), r(67, 1, 2),
+      ]) },
+    { title: 'İlk el pozisyonu', keys: [],
+      text: `Parçanın ilk akoru. Sağ el: ${fmt(pos.R)}. Sol el: ${fmt(pos.L)}. Parmakları tuşlara koy, çubuk değdiğinde birlikte bas.`,
+      song: song(5, 'İlk akor', [
+        { r: pos.R.map((n) => n.midi), fr: pos.R.map((n) => n.finger), l: pos.L.map((n) => n.midi), fl: pos.L.map((n) => n.finger), d: 2, hr: 1.8, hl: 1.8, v: 0.7 },
+        rest(2),
+        { r: pos.R.map((n) => n.midi), fr: pos.R.map((n) => n.finger), l: pos.L.map((n) => n.midi), fl: pos.L.map((n) => n.finger), d: 2, hr: 1.8, hl: 1.8, v: 0.7 },
+        rest(2),
+      ], 60) },
   ];
 })();
 

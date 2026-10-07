@@ -247,6 +247,7 @@ export class ShowView {
         const R = started.filter((n) => n.hand === 'R'), L = started.filter((n) => n.hand === 'L');
         this.performer.playStep({
           right: R.map((n) => n.midi), left: L.map((n) => n.midi),
+          fingersR: R.map((n) => n.finger), fingersL: L.map((n) => n.finger),
           holdR: Math.max(0, ...R.map((n) => n.dur)), holdL: Math.max(0, ...L.map((n) => n.dur)), d: Math.max(0, ...L.map((n) => n.dur)),
         }, this.clock.beatSec());
       }

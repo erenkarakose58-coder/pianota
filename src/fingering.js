@@ -66,6 +66,11 @@ export function assignFingers(dir, midis, center) {
   return { fingers, center: c };
 }
 
+/** Verilen parmaklarla elin merkezi (orta parmağın x'i) */
+export function centerFor(dir, midis, fingers) {
+  return midis.reduce((a, m, i) => a + keyX(m) - dir * FINGER_X[fingers[i] - 1] * STEP, 0) / midis.length;
+}
+
 /**
  * Zaman çizelgesindeki notalara parmak numarası yaz (n.finger = 1..5).
  * Aynı anda başlayan aynı eldeki notalar tek akor sayılır — 3B eller de böyle çalar.
@@ -81,7 +86,13 @@ export function annotateFingers(notes) {
     for (const hand of ['R', 'L']) {
       const group = notes.slice(i, j).filter((n) => n.hand === hand).sort((a, b) => a.midi - b.midi);
       if (!group.length) continue;
-      const { fingers, center: c } = assignFingers(hand === 'R' ? 1 : -1, group.map((n) => n.midi), center[hand]);
+      const dir = hand === 'R' ? 1 : -1;
+      if (group.every((n) => n.finger >= 1 && n.finger <= 5)) {
+        // ders adımında parmaklar elle verilmiş: aynen kullan
+        center[hand] = centerFor(dir, group.map((n) => n.midi), group.map((n) => n.finger));
+        continue;
+      }
+      const { fingers, center: c } = assignFingers(dir, group.map((n) => n.midi), center[hand]);
       group.forEach((n, k) => { n.finger = fingers[k]; });
       center[hand] = c;
     }
