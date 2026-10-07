@@ -31,7 +31,6 @@
   position: absolute; display: block; user-select: none;
   mix-blend-mode: multiply;
 }
-.art-vitruvius { left: -40px; top: 300px; width: 420px; opacity: .42; filter: sepia(.4) contrast(1.15); transform: rotate(-4deg); -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 60%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 60%, transparent 100%); }
 .art-flight { right: -30px; top: 40px; width: 460px; opacity: .40; filter: sepia(.35) contrast(1.2); transform: rotate(3deg); -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 60%, transparent 100%); mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 60%, transparent 100%); }
 /* Portreler: renkli tablo → karakalem/sepya (gri ton, sepya, yüksek kontrast) */
 .art-mozart {
@@ -74,7 +73,6 @@
 
 @media (max-width: 900px) {
   .art-mozart, .art-beethoven { display: none; }
-  .art-vitruvius { width: 300px; opacity: .3; }
   .art-flight { width: 320px; }
 }
 @media (prefers-reduced-transparency: reduce) { .folio-art { display: none; } }
@@ -84,11 +82,10 @@
 #course-panel #course-list { max-width: 1080px; margin-inline: auto; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); }
 .art-beethoven { left: 5%; right: auto; top: 30px; bottom: auto; width: 250px; opacity: .5; }
 .art-mozart { right: 5%; left: auto; top: 30px; width: 240px; opacity: .5; }
-.art-vitruvius { left: -20px; top: 620px; width: 330px; opacity: .45; }
 .art-flight { right: -40px; left: auto; top: 1150px; width: 380px; opacity: .45; }
 @media (max-width: 1400px) {
   .art-beethoven { left: 1%; width: 200px; }
   .art-mozart { right: 1%; width: 190px; }
-  .art-vitruvius, .art-flight { opacity: .3; }
+  .art-flight { opacity: .3; }
 }
 @media (max-width: 1100px) { .art-beethoven, .art-mozart { opacity: .28; } }
