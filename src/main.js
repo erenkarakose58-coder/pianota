@@ -1,4 +1,4 @@
-// ── Sanal Piyano — ana uygulama ────────────────────────────────────────────
+// ── Pianota — ana uygulama ────────────────────────────────────────────
 import { audio } from './audio.js';
 import { noteLabel } from './tuning.js';
 import { Keyboard } from './keyboard.js';
