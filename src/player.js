@@ -116,6 +116,7 @@ export class Player {
         if (this._nextTime > audio.now()) return;
         if (this.loop) {
           this._noteIndex = this._startIdx;
+          this.onLoop?.();          // bir tam tekrar bitti (kursta çalışma puanı)
         } else {
           this.stop(false);
           if (this.onEnd) this.onEnd();

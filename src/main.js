@@ -8,7 +8,7 @@ import { SONGS, resolveNote } from './songs.js';
 import { ThreeView } from './three-view.js';
 import { ShowView } from './show/show-view.js';
 import { SheetMusic } from './sheet.js';
-import { SECTIONS, LEVELS, FINAL_LEVELS, INTRO, CourseProgress, levelSong, finalSong } from './course.js';
+import { SECTIONS, LEVELS, FINAL_LEVELS, INTRO, CourseProgress, levelSong, finalSong, roman } from './course.js';
 
 // Listede olmayan (kurs) şarkıları: id → şarkı. Başlangıçta selectSong'dan önce tanımlı olmalı.
 const extraSongs = new Map();
@@ -339,56 +339,79 @@ const banner = document.getElementById('course-banner');
 const cb = (id) => document.getElementById(id);
 let courseItem = null;     // {intro:index} | {section, level} | {final}
 const goTab = (t) => document.querySelector(`.tab[data-tab="${t}"]`).click();
+const LOCK_SVG = '<svg class="lock" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 5V4a3 3 0 1 1 6 0v1h.5c.3 0 .5.2.5.5v5c0 .3-.2.5-.5.5h-7a.5.5 0 0 1-.5-.5v-5c0-.3.2-.5.5-.5H3zm1.5 0h3V4a1.5 1.5 0 0 0-3 0v1z"/></svg>';
+// yıldız verilmeden bitirilmiş (puan sisteminden önceki) seviye: ✓
+const starsHtml = (n) => n ? `<span class="stars" aria-label="${n} yıldız"><b>${'★'.repeat(n)}</b>${'☆'.repeat(3 - n)}</span>` : '<span class="stars" aria-label="tamamlandı"><b>✓</b></span>';
+const fmtPts = (n) => n.toLocaleString('tr-TR');
+
+/** Üst kısım: unvan mührü, puan, yıldız, seri, çalışma süresi */
+function renderLedger() {
+  const r = progress.rank();
+  const st = progress.state;
+  cb('rank-seal').textContent = roman(r.index + 1);
+  cb('rank-title').textContent = r.title;
+  cb('rank-latin').textContent = r.latin !== r.title ? r.latin : '';
+  cb('rank-fill').style.width = `${Math.round(r.ratio * 100)}%`;
+  cb('rank-next').textContent = r.next ? `${r.next.title} unvanına ${fmtPts(r.toNext)} puan` : 'En yüksek unvan — bravo!';
+  cb('st-points').textContent = fmtPts(st.points);
+  cb('st-stars').textContent = progress.totalStars();
+  cb('st-streak').textContent = `${st.streak} gün`;
+  cb('st-time').textContent = `${Math.floor(st.practiceSec / 60)} dk`;
+  cb('course-pct').textContent = `%${Math.round(progress.ratio() * 100)}`;
+}
 
 function renderCourse() {
+  renderLedger();
   const list = cb('course-list');
   list.innerHTML = '';
   const next = progress.next();
-  const pct = Math.round(progress.ratio() * 100);
-  cb('course-bar-fill').style.width = `${pct}%`;
-  cb('course-pct').textContent = `%${pct}`;
 
-  const card = (title, meta, cls) => {
-    const c = document.createElement('div');
-    c.className = 'course-card ' + (cls || '');
-    c.innerHTML = `<h3>${title}</h3><div class="meta">${meta}</div><div class="levels"></div>`;
-    list.appendChild(c);
-    return c.querySelector('.levels');
+  const page = (numeral, title, latin, meta, cls) => {
+    const el = document.createElement('article');
+    el.className = 'page ' + (cls || '');
+    el.innerHTML = `<div class="page-head"><div class="numeral">${numeral}</div>
+      <div class="page-title">${latin ? `<em>${latin}</em>` : title}</div>
+      <div class="page-meta">${latin ? title + ' · ' : ''}${meta}</div></div><ul class="toc"></ul>`;
+    list.appendChild(el);
+    return el.querySelector('.toc');
   };
-  const btn = (parent, label, { done, open, isNext, onClick }) => {
+  const row = (toc, no, label, { done, open, isNext, stars, onClick }) => {
+    const li = document.createElement('li');
     const b = document.createElement('button');
-    b.className = 'lv' + (done ? ' done' : '') + (isNext ? ' next' : '');
-    b.innerHTML = `<span class="dot"></span>${label}${done ? ' ✓' : ''}`;
+    b.className = 'toc-row' + (isNext ? ' next' : '');
     b.disabled = !open && !done;
-    if (b.disabled) b.title = 'Önce önceki seviyeyi tamamla';
+    const tail = done ? starsHtml(stars) : (b.disabled ? LOCK_SVG : (isNext ? '<span class="stars">sıradaki</span>' : ''));
+    b.innerHTML = `<span class="no">${no}</span><span class="label">${label}</span><span class="lead"></span>${tail}`;
+    if (b.disabled) b.title = 'Önce bir önceki seviyeyi tamamla';
     b.addEventListener('click', onClick);
-    parent.appendChild(b);
+    li.appendChild(b);
+    toc.appendChild(li);
   };
 
-  const introLv = card('Başlangıç: Klavyeyi tanı',
-    "5 kısa adım: Do'yu bulma, orta Do, parmak numaraları, parçanın notaları, ilk el pozisyonu",
+  const introToc = page('Pr.', 'Klavyeyi tanı', 'Praeludium',
+    "Do'yu bulma · orta Do · parmak numaraları · parçanın notaları · ilk el pozisyonu",
     next && next.intro ? 'current' : '');
-  btn(introLv, progress.state.intro ? 'Tekrar bak' : 'Başla',
-    { done: progress.state.intro, open: true, isNext: !!(next && next.intro), onClick: () => startIntro(0) });
+  row(introToc, '·', progress.state.intro ? 'Tekrar gözden geçir' : 'Beş kısa adım',
+    { done: progress.state.intro, open: true, isNext: !!(next && next.intro), stars: progress.state.intro ? 3 : 0, onClick: () => startIntro(0) });
 
   for (const s of SECTIONS) {
     const anyOpen = LEVELS.some((lv) => progress.isOpen(s.no, lv.id) || progress.isDone(s.no, lv.id));
     const cur = next && next.section === s.no;
-    const lvBox = card(`Bölüm ${s.no} · ${s.title}`, `Ölçü ${s.from}–${s.to} · ${s.texture}`,
+    const toc = page(roman(s.no), s.title, s.latin, `ölçü ${s.from}–${s.to} · ${s.texture}`,
       (cur ? 'current' : '') + (anyOpen ? '' : ' locked'));
     for (const lv of LEVELS) {
-      btn(lvBox, `${lv.id}. ${lv.short}`, {
-        done: progress.isDone(s.no, lv.id), open: progress.isOpen(s.no, lv.id),
+      row(toc, roman(lv.id) + '.', lv.name, {
+        done: progress.isDone(s.no, lv.id), open: progress.isOpen(s.no, lv.id), stars: progress.stars(s.no, lv.id),
         isNext: cur && next.level === lv.id, onClick: () => startLevel({ section: s.no, level: lv.id }),
       });
     }
   }
-  const finBox = card('Final: Parçanın tamamı', '64 ölçü, tema ve 15 varyasyon art arda',
+  const finToc = page('Fine', 'Parçanın tamamı', 'Da capo al fine', '64 ölçü — tema ve on beş varyasyon art arda',
     next && next.final ? 'current' : (progress.finalOpen('F1') ? '' : 'locked'));
   for (const f of FINAL_LEVELS) {
-    btn(finBox, f.name.replace('Parçanın tamamı — ', ''), {
-      done: progress.isDone('F', f.id), open: progress.finalOpen(f.id), isNext: !!(next && next.final === f.id),
-      onClick: () => startLevel({ final: f.id }),
+    row(finToc, f.id === 'F1' ? 'I.' : 'II.', f.name.replace('Parçanın tamamı — ', ''), {
+      done: progress.isDone('F', f.id), open: progress.finalOpen(f.id), stars: progress.stars('F', f.id),
+      isNext: !!(next && next.final === f.id), onClick: () => startLevel({ final: f.id }),
     });
   }
 }
@@ -400,6 +423,16 @@ function showBanner({ title, hint, intro = false, hand = false }) {
   cb('cb-hand').classList.toggle('hidden', !hand);
   for (const id of ['cb-listen', 'cb-prev', 'cb-next']) cb(id).classList.toggle('hidden', !intro);
   cb('cb-done').classList.toggle('hidden', intro);
+  cb('cb-rate').classList.add('hidden');
+}
+
+let toastTimer = null;
+function toast(html) {
+  const t = cb('toast');
+  t.innerHTML = html;
+  t.classList.remove('hidden');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.add('hidden'), 3200);
 }
 
 function startIntro(i) {
@@ -412,9 +445,9 @@ function startIntro(i) {
   show.setSong(null);
   sheet.setSong(null);
   show.showKeys(st.keys);
-  showBanner({ title: `Klavyeyi tanı · ${i + 1}/${INTRO.length} — ${st.title}`, hint: st.text, intro: true, hand: !!st.hand });
+  showBanner({ title: `Praeludium · ${i + 1}/${INTRO.length} — ${st.title}`, hint: st.text, intro: true, hand: !!st.hand });
   cb('cb-prev').disabled = i === 0;
-  cb('cb-next').textContent = i === INTRO.length - 1 ? 'Bitir ✓' : 'İleri ▶';
+  cb('cb-next').textContent = i === INTRO.length - 1 ? 'Bitir' : 'İleri ▶';
   cb('cb-listen').classList.toggle('hidden', !st.play.length);
 }
 
@@ -428,7 +461,9 @@ function startLevel(item) {
   document.getElementById('chk-loop').checked = player.loop;
   setSpeed(song.course.speed);
   goTab('show');
-  showBanner({ title: song.title, hint: song.course.hint });
+  const s = item.section ? SECTIONS[item.section - 1] : null;
+  const title = s ? `${s.latin} · ${LEVELS[item.level - 1].name}` : song.title;
+  showBanner({ title, hint: song.course.hint });
 }
 
 cb('cb-listen').addEventListener('click', () => {
@@ -441,13 +476,31 @@ cb('cb-listen').addEventListener('click', () => {
 cb('cb-prev').addEventListener('click', () => { if (courseItem && courseItem.intro > 0) startIntro(courseItem.intro - 1); });
 cb('cb-next').addEventListener('click', () => {
   const i = (courseItem && courseItem.intro) || 0;
-  if (i < INTRO.length - 1) startIntro(i + 1);
-  else { progress.introDone(); show.showKeys([]); continueCourse(); }
+  if (i < INTRO.length - 1) { startIntro(i + 1); return; }
+  const first = !progress.state.intro;
+  progress.introDone();
+  show.showKeys([]);
+  if (first) toast('Praeludium tamam · <b>+20</b> puan');
+  continueCourse();
 });
+// "Tamamladım" → önce "nasıl gitti?" sorusu, sonra puan
 cb('cb-done').addEventListener('click', () => {
-  if (!courseItem) return;
-  if (courseItem.final) progress.markDone('F', courseItem.final);
-  else progress.markDone(courseItem.section, courseItem.level);
+  if (!courseItem || courseItem.intro !== undefined) return;
+  player.pause(); setShowPlaying(false);
+  cb('cb-done').classList.add('hidden');
+  cb('cb-rate').classList.remove('hidden');
+});
+cb('cb-rate').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-stars]');
+  if (!b || !courseItem) return;
+  const stars = Number(b.dataset.stars);
+  const s = courseItem.final ? 'F' : courseItem.section;
+  const l = courseItem.final ? courseItem.final : courseItem.level;
+  const before = progress.rank().index;
+  const gained = progress.complete(s, l, stars);
+  const r = progress.rank();
+  const promo = r.index > before ? ` · yeni unvan: <b>${r.title}</b>` : (r.next ? ` · ${r.next.title} unvanına ${fmtPts(r.toNext)}` : '');
+  toast(`${'★'.repeat(stars)} &nbsp; <b>+${gained}</b> puan${promo}`);
   continueCourse();
 });
 cb('cb-course').addEventListener('click', () => {
@@ -463,10 +516,23 @@ function continueCourse() {
 }
 cb('course-continue').addEventListener('click', continueCourse);
 cb('course-reset').addEventListener('click', () => {
-  if (!window.confirm('Kurs ilerlemesi sıfırlansın mı?')) return;
+  if (!window.confirm('Kurs ilerlemesi ve puanın sıfırlansın mı?')) return;
   progress.reset();
   renderCourse();
 });
+
+// Çalışma puanı: kurs seviyesinde çalarken geçen süre ve tamamlanan tekrarlar
+let practiceAcc = 0;
+setInterval(() => {
+  if (!player.playing || !courseItem || courseItem.intro !== undefined) return;
+  practiceAcc += 1;
+  if (practiceAcc >= 10) { progress.practice(practiceAcc); practiceAcc = 0; }
+}, 1000);
+player.onLoop = () => {
+  if (!courseItem || courseItem.intro !== undefined) return;
+  progress.practice(practiceAcc, 1);
+  practiceAcc = 0;
+};
 
 // Kurs dışındaki bir şarkı seçilince bant kalkar
 showSelect.addEventListener('change', () => {

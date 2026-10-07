@@ -36,8 +36,10 @@ export const LEVELS = [
 /** Bölümler: tema + 15 varyasyon (4'er ölçü) */
 export const SECTIONS = Array.from({ length: MEASURES.length / 4 }, (_, k) => {
   const from = k * 4 + 1, to = k * 4 + 4;
-  return { no: k + 1, from, to, title: k === 0 ? 'Tema' : `${k}. varyasyon`, texture: describe(from, to) };
+  return { no: k + 1, from, to, title: k === 0 ? 'Tema' : `${k}. varyasyon`, latin: k === 0 ? 'Thema' : `Variatio ${romanNum(k)}`, texture: describe(from, to) };
 });
+
+function romanNum(n) { return roman(n); }
 
 /** Bölümün dokusunu notalardan çıkar: "sağ el on altılık · sol el akor" gibi */
 function describe(from, to) {
@@ -137,20 +139,99 @@ export const INTRO = (() => {
   ];
 })();
 
+// ── Puan ve unvan ─────────────────────────────────────────────────────────
+// Uygulama çalışı duymadığı için puan ÇALIŞMAYA dayanır (doğruluğu ölçmez):
+//   • seviye bitirme: 40 + 20 × seviye no (zor seviye daha değerli); final 400 / 600
+//   • öz değerlendirme: bitirirken 1–3 yıldız → yıldız başına +25 (en iyi derece sayılır;
+//     sonradan daha yüksek yıldız verilirse yalnız fark eklenir)
+//   • çalışma: kurs seviyesinde çalınan her dakika +5, her tam tekrar (döngü) +3
+//   • günlük seri: arka arkaya çalışılan her gün +15 × gün (en çok 7 günlük bonus)
+export const RANKS = [
+  { min: 0,     title: 'Çırak',          latin: 'Discipulus' },
+  { min: 300,   title: 'Kalfa',          latin: 'Socius' },
+  { min: 900,   title: 'Usta',           latin: 'Magister' },
+  { min: 2000,  title: 'Saray Müzisyeni', latin: 'Musicus Aulicus' },
+  { min: 3800,  title: 'Kapellmeister',  latin: 'Kapellmeister' },
+  { min: 6000,  title: 'Maestro',        latin: 'Maestro' },
+  { min: 9000,  title: 'Virtüöz',        latin: 'Virtuoso' },
+];
+export const STAR_LABELS = ['Zorlandım', 'İdare eder', 'Kusursuz'];
+const levelPoints = (s, l) => (s === 'F' ? (l === 'F1' ? 400 : 600) : 40 + 20 * l);
+const today = () => new Date().toISOString().slice(0, 10);
+
 // ── İlerleme ──────────────────────────────────────────────────────────────
 export class CourseProgress {
   constructor() {
-    this.state = { intro: false, done: {} };
+    this.state = this._blank();
     try {
       const raw = localStorage.getItem(STORE_KEY);
       if (raw) this.state = Object.assign(this.state, JSON.parse(raw));
     } catch { /* depolama yok: sıfırdan */ }
   }
+  _blank() {
+    return { intro: false, done: {}, stars: {}, points: 0, practiceSec: 0, loops: 0, streak: 0, lastDay: null, log: [] };
+  }
   save() { try { localStorage.setItem(STORE_KEY, JSON.stringify(this.state)); } catch { /* */ } }
   isDone(s, l) { return !!this.state.done[`${s}-${l}`]; }
-  markDone(s, l) { this.state.done[`${s}-${l}`] = true; this.save(); }
-  introDone() { this.state.intro = true; this.save(); }
-  reset() { this.state = { intro: false, done: {} }; this.save(); }
+  stars(s, l) { return this.state.stars[`${s}-${l}`] || 0; }
+  introDone() { this.state.intro = true; this._award(20, 'Klavyeyi tanı'); this.save(); }
+  reset() { this.state = this._blank(); this.save(); }
+
+  _award(pts, why) {
+    if (pts <= 0) return 0;
+    this.state.points += pts;
+    this.state.log = [{ pts, why, at: Date.now() }, ...this.state.log].slice(0, 20);
+    return pts;
+  }
+
+  /** Günlük seri: bugün ilk kez çalışılıyorsa güncelle, bonusu ver */
+  touchDay() {
+    const d = today();
+    if (this.state.lastDay === d) return 0;
+    const y = new Date(Date.now() - 864e5).toISOString().slice(0, 10);
+    this.state.streak = this.state.lastDay === y ? this.state.streak + 1 : 1;
+    this.state.lastDay = d;
+    const bonus = this._award(15 * Math.min(7, this.state.streak), `${this.state.streak}. gün serisi`);
+    this.save();
+    return bonus;
+  }
+
+  /** Seviye bitti: puanı ve yıldızı yaz; kazanılan puanı döndür */
+  complete(s, l, stars) {
+    const key = `${s}-${l}`;
+    let gained = 0;
+    if (!this.state.done[key]) gained += this._award(levelPoints(s, l), 'Seviye tamamlandı');
+    this.state.done[key] = true;
+    const prev = this.state.stars[key] || 0;
+    if (stars > prev) { gained += this._award(25 * (stars - prev), `${stars} yıldız`); this.state.stars[key] = stars; }
+    gained += this.touchDay();
+    this.save();
+    return gained;
+  }
+
+  /** Çalışma süresi ve tekrarlar (çalarken çağrılır) */
+  practice(sec, loops = 0) {
+    const before = Math.floor(this.state.practiceSec / 60);
+    this.state.practiceSec += sec;
+    this.state.loops += loops;
+    const minutes = Math.floor(this.state.practiceSec / 60) - before;
+    let gained = 0;
+    if (minutes > 0) gained += this._award(5 * minutes, 'Çalışma');
+    if (loops > 0) gained += this._award(3 * loops, 'Tekrar');
+    if (sec > 0 && this.state.lastDay !== today()) gained += this.touchDay();
+    this.save();
+    return gained;
+  }
+
+  rank() {
+    const p = this.state.points;
+    let i = 0;
+    while (i + 1 < RANKS.length && p >= RANKS[i + 1].min) i++;
+    const cur = RANKS[i], nxt = RANKS[i + 1] || null;
+    return { ...cur, index: i, next: nxt, toNext: nxt ? nxt.min - p : 0,
+      ratio: nxt ? (p - cur.min) / (nxt.min - cur.min) : 1 };
+  }
+  totalStars() { return Object.values(this.state.stars).reduce((a, b) => a + b, 0); }
 
   /** Seviye açık mı: bölüm içinde sırayla; sonraki bölüm, öncekinin "iki el yavaş"ı bitince açılır */
   isOpen(s, l) {
@@ -177,4 +258,12 @@ export class CourseProgress {
     const total = SECTIONS.length * LEVELS.length + FINAL_LEVELS.length;
     return Object.keys(this.state.done).length / total;
   }
+}
+
+/** Roma rakamı (bölüm numaraları için) */
+export function roman(n) {
+  const t = [[10, 'X'], [9, 'IX'], [5, 'V'], [4, 'IV'], [1, 'I']];
+  let out = '';
+  for (const [v, r] of t) while (n >= v) { out += r; n -= v; }
+  return out;
 }
