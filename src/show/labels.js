@@ -11,7 +11,7 @@ import * as THREE from 'three';
 import { keyPoint, SPEC } from '../piano.js';
 import { isBlack, NOTE_NAMES } from '../tuning.js';
 
-const BAR_W = 0.026, BAR_H = 0.030;     // çubuk etiketi (metre): üstte parmak, altta ad
+const BAR_W = 0.030, BAR_H = 0.052;     // çubuk etiketi: tuş işaretiyle AYNI hap (üstte parmak, altta ad)
 const KEY_W = 0.023, KEY_H = 0.040;     // tuş işareti (tuş boyunca uzun hap)
 const POOL = 160;
 const APPROACH_SEC = 1.2;
@@ -35,19 +35,23 @@ function texture(midi, style, finger) {
   const nameSize = name.length > 3 ? 40 : name.length > 2 ? 46 : 54;
   if (square) {
     // tuş işareti: tuş boyunca hap, lavanta; üstte parmak numarası, altta ad
-    ctx.fillStyle = 'rgba(226,232,240,0.94)';   // gümüş (çubuklarla aynı aile)
+    ctx.fillStyle = 'rgba(246,248,252,0.97)';   // açık gümüş-beyaz hap
     ctx.shadowColor = 'rgba(200,210,225,0.9)';
     ctx.shadowBlur = 14;
     ctx.beginPath();
     ctx.roundRect(8, 8, W - 16, H - 16, W / 2 - 8);
     ctx.fill();
     ctx.shadowBlur = 0;
+    // ince koyu kenar: gümüş çubuğun üstünde de ayrı bir etiket olarak seçilsin
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = 'rgba(25,28,36,0.55)';
+    ctx.stroke();
     ctx.fillStyle = '#12051c';
     if (finger) {
-      ctx.font = font(70);
-      ctx.fillText(String(finger), W / 2, H * 0.36);
-      ctx.font = font(nameSize - 8, 700);
-      ctx.fillText(name, W / 2, H * 0.72);
+      ctx.font = font(80, 800);
+      ctx.fillText(String(finger), W / 2, H * 0.35);
+      ctx.font = font(name.length > 3 ? 44 : name.length > 2 ? 52 : 60, 800);
+      ctx.fillText(name, W / 2, H * 0.73);
     } else {
       ctx.font = font(nameSize);
       ctx.fillText(name, W / 2, H / 2 + 3);
@@ -118,7 +122,7 @@ export class NoteLabels {
         if (i >= this.bars.length) break;
         if (v.len < BAR_H * 0.45) continue;     // erimek üzere olan kısa parça: yazı sığmaz
         const m = this.bars[i++];
-        setMap(m, texture(v.midi, 'bar', v.finger));
+        setMap(m, texture(v.midi, 'white', v.finger));   // tuştaki işaretle aynı görünüm
         m.position.x = v.x;
         // çubuğun alt (çizgiye yakın) ucunda; çubuk kısaysa ortasında
         m.position.z = v.len > BAR_H * 1.2 ? v.zb - BAR_H * 0.55 : v.zb - v.len / 2;
