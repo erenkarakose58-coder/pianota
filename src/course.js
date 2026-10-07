@@ -36,7 +36,7 @@ export const LEVELS = [
 /** Bölümler: tema + 15 varyasyon (4'er ölçü) */
 export const SECTIONS = Array.from({ length: MEASURES.length / 4 }, (_, k) => {
   const from = k * 4 + 1, to = k * 4 + 4;
-  return { no: k + 1, from, to, title: k === 0 ? 'Tema' : `${k}. varyasyon`, latin: k === 0 ? 'Thema' : `Variatio ${romanNum(k)}`, texture: describe(from, to) };
+  return { no: k + 1, from, to, title: k === 0 ? 'Tema' : `Varyasyon ${k}`, texture: describe(from, to) };
 });
 
 function romanNum(n) { return roman(n); }
@@ -90,7 +90,7 @@ export function levelSong(sectionNo, levelId) {
   return {
     id: `kurs-${sectionNo}-${levelId}`,
     level: 'kurs',
-    title: `Bölüm ${sectionNo} (${s.title}) · ${lv.name}`,
+    title: `${s.title} · ${lv.name}`,
     desc: lv.hint,
     bpm: BPM,
     beatsPerMeasure: 4,

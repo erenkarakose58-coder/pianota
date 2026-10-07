@@ -238,15 +238,15 @@ footer {
 }
 #sheet-panel.hidden { display: none; }
 .sheet-svg { width: 100%; display: block; }
-.sheet-title { font: 600 17px 'Cormorant Garamond', Georgia, serif; fill: #2a1a10; }
-.sheet-sub { font: italic 400 10px 'Crimson Pro', Georgia, serif; fill: #6b5640; }
+.sheet-title { font: 700 15px 'Playfair Display', Georgia, serif; fill: #2a1a10; }
+.sheet-sub { font: 400 9px 'Inter', system-ui, sans-serif; fill: #6b5640; }
 .sheet-line { stroke: #4a3c30; stroke-width: .7; }
 .sheet-bar { stroke: #2a1a10; stroke-width: .9; }
 .sheet-bar.final { stroke-width: 2.4; }
 .sheet-brace { fill: none; stroke: #2a1a10; stroke-width: 1.4; }
 .sheet-clef { font-size: 30px; fill: #1e140c; }
 .sheet-clef.bass { font-size: 22px; }
-.sheet-mno { font: italic 400 8px 'Crimson Pro', Georgia, serif; fill: #8a7660; }
+.sheet-mno { font: 400 7px 'Inter', system-ui, sans-serif; fill: #8a7660; }
 .sheet-measure { fill: transparent; transition: fill .2s; cursor: pointer; pointer-events: all; }
 .sheet-measure:hover { fill: rgba(196,139,255,.09); }
 .sheet-measure.current { fill: rgba(196,139,255,.18); }

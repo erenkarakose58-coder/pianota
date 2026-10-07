@@ -348,9 +348,9 @@ const fmtPts = (n) => n.toLocaleString('tr-TR');
 function renderLedger() {
   const r = progress.rank();
   const st = progress.state;
-  cb('rank-seal').textContent = roman(r.index + 1);
+  cb('rank-seal').textContent = String(r.index + 1);
   cb('rank-title').textContent = r.title;
-  cb('rank-latin').textContent = r.latin !== r.title ? r.latin : '';
+  cb('rank-latin').textContent = '';
   cb('rank-fill').style.width = `${Math.round(r.ratio * 100)}%`;
   cb('rank-next').textContent = r.next ? `${r.next.title} unvanına ${fmtPts(r.toNext)} puan` : 'En yüksek unvan — bravo!';
   cb('st-points').textContent = fmtPts(st.points);
@@ -388,7 +388,7 @@ function renderCourse() {
     toc.appendChild(li);
   };
 
-  const introToc = page('Pr.', 'Klavyeyi tanı', 'Praeludium',
+  const introToc = page('0', 'Hazırlık: klavyeyi tanı', null,
     "Do'yu bulma · orta Do · parmak numaraları · parçanın notaları · ilk el pozisyonu",
     next && next.intro ? 'current' : '');
   row(introToc, '·', progress.state.intro ? 'Tekrar gözden geçir' : 'Beş kısa adım',
@@ -397,19 +397,19 @@ function renderCourse() {
   for (const s of SECTIONS) {
     const anyOpen = LEVELS.some((lv) => progress.isOpen(s.no, lv.id) || progress.isDone(s.no, lv.id));
     const cur = next && next.section === s.no;
-    const toc = page(roman(s.no), s.title, s.latin, `ölçü ${s.from}–${s.to} · ${s.texture}`,
+    const toc = page(String(s.no), s.title, null, `Ölçü ${s.from}–${s.to} · ${s.texture}`,
       (cur ? 'current' : '') + (anyOpen ? '' : ' locked'));
     for (const lv of LEVELS) {
-      row(toc, roman(lv.id) + '.', lv.name, {
+      row(toc, `${lv.id}.`, lv.name, {
         done: progress.isDone(s.no, lv.id), open: progress.isOpen(s.no, lv.id), stars: progress.stars(s.no, lv.id),
         isNext: cur && next.level === lv.id, onClick: () => startLevel({ section: s.no, level: lv.id }),
       });
     }
   }
-  const finToc = page('Fine', 'Parçanın tamamı', 'Da capo al fine', '64 ölçü — tema ve on beş varyasyon art arda',
+  const finToc = page('★', 'Final: parçanın tamamı', null, '64 ölçü — tema ve 15 varyasyon art arda',
     next && next.final ? 'current' : (progress.finalOpen('F1') ? '' : 'locked'));
   for (const f of FINAL_LEVELS) {
-    row(finToc, f.id === 'F1' ? 'I.' : 'II.', f.name.replace('Parçanın tamamı — ', ''), {
+    row(finToc, f.id === 'F1' ? '1.' : '2.', f.name.replace('Parçanın tamamı — ', ''), {
       done: progress.isDone('F', f.id), open: progress.finalOpen(f.id), stars: progress.stars('F', f.id),
       isNext: !!(next && next.final === f.id), onClick: () => startLevel({ final: f.id }),
     });
@@ -445,7 +445,7 @@ function startIntro(i) {
   show.setSong(null);
   sheet.setSong(null);
   show.showKeys(st.keys);
-  showBanner({ title: `Praeludium · ${i + 1}/${INTRO.length} — ${st.title}`, hint: st.text, intro: true, hand: !!st.hand });
+  showBanner({ title: `Hazırlık ${i + 1}/${INTRO.length} — ${st.title}`, hint: st.text, intro: true, hand: !!st.hand });
   cb('cb-prev').disabled = i === 0;
   cb('cb-next').textContent = i === INTRO.length - 1 ? 'Bitir' : 'İleri ▶';
   cb('cb-listen').classList.toggle('hidden', !st.play.length);
@@ -462,7 +462,7 @@ function startLevel(item) {
   setSpeed(song.course.speed);
   goTab('show');
   const s = item.section ? SECTIONS[item.section - 1] : null;
-  const title = s ? `${s.latin} · ${LEVELS[item.level - 1].name}` : song.title;
+  const title = s ? `${s.title} · ${LEVELS[item.level - 1].name}` : song.title;
   showBanner({ title, hint: song.course.hint });
 }
 
@@ -480,7 +480,7 @@ cb('cb-next').addEventListener('click', () => {
   const first = !progress.state.intro;
   progress.introDone();
   show.showKeys([]);
-  if (first) toast('Praeludium tamam · <b>+20</b> puan');
+  if (first) toast('Hazırlık tamam · <b>+20</b> puan');
   continueCourse();
 });
 // "Tamamladım" → önce "nasıl gitti?" sorusu, sonra puan
