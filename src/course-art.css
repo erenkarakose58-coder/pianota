@@ -89,3 +89,37 @@
   .art-flight { opacity: .3; }
 }
 @media (max-width: 1100px) { .art-beethoven, .art-mozart { opacity: .28; } }
+
+/* ── Kurs seçici ve Beyer seviyeleri ── */
+.course-switch { display: inline-flex; gap: 0; margin-bottom: 10px; border: 1px solid rgba(90, 60, 30, .45); border-radius: 3px; overflow: hidden; background: rgba(244, 234, 210, .75); }
+.course-switch button {
+  font: 600 .88rem 'Inter', system-ui, sans-serif; letter-spacing: .02em; color: #4a3828;
+  background: transparent; border: 0; padding: 8px 16px; cursor: pointer;
+}
+.course-switch button + button { border-left: 1px solid rgba(90, 60, 30, .35); }
+.course-switch button[aria-selected="true"] { background: #7c2333; color: #f6e8cc; }
+.course-switch button:hover:not([aria-selected="true"]) { background: rgba(122, 90, 28, .12); }
+.course-switch button:focus-visible { outline: 2px solid #7c2333; outline-offset: -2px; }
+
+#course-list .stage-head {
+  grid-column: 1 / -1; margin: 6px 0 -6px; text-align: center;
+  font: 600 1.05rem 'Playfair Display', Georgia, serif; letter-spacing: .08em; text-transform: uppercase; color: #3d2b1c;
+}
+#course-list .stage-head::before, #course-list .stage-head::after { content: '—'; margin: 0 .6em; color: #8a6a24; }
+#course-panel .beyer-page .goal { margin: 2px 0 10px; font-size: .9rem; line-height: 1.45; color: #4a3828; }
+#course-panel .beyer-page .soon { display: flex; align-items: center; gap: 6px; margin: 0; font-style: italic; font-size: .88rem; color: #6b5640; }
+#course-panel .beyer-page .soon svg.lock { width: 12px; height: 12px; fill: currentColor; }
+.ex-group + .ex-group { margin-top: 10px; }
+.ex-head { display: flex; justify-content: space-between; align-items: baseline; font: 600 .85rem 'Inter', system-ui, sans-serif; color: #3d2b1c; margin-bottom: 6px; }
+.ex-count { font-weight: 500; color: #6b5640; font-variant-numeric: tabular-nums; }
+.ex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(34px, 1fr)); gap: 5px; }
+.ex {
+  height: 32px; border-radius: 3px; cursor: pointer;
+  font: 600 .85rem 'Inter', system-ui, sans-serif; font-variant-numeric: tabular-nums;
+  color: #3d2b1c; background: rgba(255, 250, 238, .7); border: 1px solid rgba(90, 60, 30, .35);
+}
+.ex:hover:not(:disabled) { border-color: #8a6a24; background: rgba(216, 180, 106, .25); }
+.ex.done { background: linear-gradient(180deg, #e0be78, #b8924a); border-color: #8a6a24; color: #24170e; }
+.ex.next { background: #7c2333; border-color: #4a121c; color: #f6e8cc; box-shadow: 0 0 0 2px rgba(124, 35, 51, .25); }
+.ex:disabled { cursor: not-allowed; color: rgba(60, 40, 20, .35); background: transparent; border-style: dashed; }
+.ex:focus-visible { outline: 2px solid #7c2333; outline-offset: 1px; }

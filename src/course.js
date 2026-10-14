@@ -221,11 +221,11 @@ export class CourseProgress {
     return bonus;
   }
 
-  /** Seviye bitti: puanı ve yıldızı yaz; kazanılan puanı döndür */
-  complete(s, l, stars) {
+  /** Seviye bitti: puanı ve yıldızı yaz; kazanılan puanı döndür (pts: Beyer gibi başka kurslar için) */
+  complete(s, l, stars, pts = levelPoints(s, l)) {
     const key = `${s}-${l}`;
     let gained = 0;
-    if (!this.state.done[key]) gained += this._award(levelPoints(s, l), 'Seviye tamamlandı');
+    if (!this.state.done[key]) gained += this._award(pts, 'Seviye tamamlandı');
     this.state.done[key] = true;
     const prev = this.state.stars[key] || 0;
     if (stars > prev) { gained += this._award(25 * (stars - prev), `${stars} yıldız`); this.state.stars[key] = stars; }
@@ -278,10 +278,14 @@ export class CourseProgress {
     for (const f of FINAL_LEVELS) if (!this.isDone('F', f.id) && this.finalOpen(f.id)) return { final: f.id };
     return null;
   }
-  /** 0..1: bitirilen seviye oranı */
+  /** 0..1: Passacaglia'da bitirilen seviye oranı (Beyer anahtarları "B" ile başlar, sayılmaz) */
   ratio() {
     const total = SECTIONS.length * LEVELS.length + FINAL_LEVELS.length;
-    return Object.keys(this.state.done).length / total;
+    return Object.keys(this.state.done).filter((k) => !k.startsWith('B')).length / total;
+  }
+  /** 0..1: Beyer'de bitirilen alıştırma oranı */
+  beyerRatio(total) {
+    return total ? Object.keys(this.state.done).filter((k) => k.startsWith('B')).length / total : 0;
   }
 }
 

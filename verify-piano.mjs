@@ -351,5 +351,31 @@ console.log('\n── 7. Kıyafet ──');
   check(painted === 0 && hidden === 0, 'kıyafet olduğu gibi (boyama/gizleme yok)');
 }
 
+// ── 8. Beyer Op. 101 ──────────────────────────────────────────────────────
+console.log('\n── 8. Beyer Op. 101 ──');
+{
+  const BC = await import('./src/beyer/course.js');
+  const order = BC.beyerOrder();
+  let errs = 0, noFinger = 0, outOfPos = 0, firstErr = '';
+  for (const it of order) {
+    try {
+      const s = BC.beyerSong(it.level, it.group, it.no);
+      for (const st of s.notes) {
+        for (const h of ['r', 'l']) {
+          if (!st[h]) continue;
+          const f = st['f' + h];
+          if (!f) noFinger++;
+          else if (f.some((x) => x < 1 || x > 5)) outOfPos++;
+        }
+      }
+    } catch (e) { errs++; firstErr ||= e.message; }
+  }
+  check(order.length === 72, 'birinci seviye: 72 alıştırma (sağ, sol, iki el × 24)', String(order.length));
+  check(errs === 0, 'her alıştırma okunuyor ve her ölçü tam', firstErr || 'tümü');
+  check(noFinger === 0 && outOfPos === 0, 'her basışın parmağı var (1–5)', `${noFinger} eksik, ${outOfPos} aralık dışı`);
+  const s1 = BC.beyerSong(1, 'R', 1);
+  check(s1.notes[0].r[0] === 72 && s1.notes.reduce((a, x) => a + x.d, 0) === 12, 'Sağ el 1: Do5 ile başlar, tekrarla 12 vuruş');
+}
+
 console.log(`\n${fail === 0 ? '✅ Tüm kontroller geçti' : `❌ ${fail} kontrol başarısız`}`);
 process.exit(fail ? 1 : 0);

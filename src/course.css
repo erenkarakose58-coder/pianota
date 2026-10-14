@@ -96,7 +96,7 @@
 .quill-btn:active { transform: translateY(1px); }
 .quill-btn:focus-visible, .toc-row:focus-visible, #course-panel .linkish:focus-visible { outline: 1px solid var(--c-brass-hi); outline-offset: 3px; }
 
-#course-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 22px 26px; }
+#course-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 22px 26px; align-items: start; }
 .page {
   position: relative; padding: 16px 18px 12px;
   background: linear-gradient(180deg, rgba(236, 224, 198, .045), rgba(236, 224, 198, .02));

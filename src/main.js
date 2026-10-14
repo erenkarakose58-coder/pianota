@@ -10,6 +10,7 @@ import { ShowView } from './show/show-view.js';
 import { SheetMusic } from './sheet.js';
 import { scoreTileDataUrl } from './art-score.js';
 import { SECTIONS, LEVELS, FINAL_LEVELS, INTRO, CourseProgress, levelSong, finalSong, roman } from './course.js';
+import { BEYER_LEVELS, STAGE_TITLES, isReady, beyerKey, beyerSong, beyerOrder, beyerTotal } from './beyer/course.js';
 
 // Listede olmayan (kurs) şarkıları: id → şarkı. Başlangıçta selectSong'dan önce tanımlı olmalı.
 const extraSongs = new Map();
@@ -350,7 +351,11 @@ show.init();
 const progress = new CourseProgress();
 const banner = document.getElementById('course-banner');
 const cb = (id) => document.getElementById(id);
-let courseItem = null;     // {intro:index} | {section, level} | {final}
+let courseItem = null;     // {intro:index} | {section, level} | {final} | {beyer:{level,group,no}}
+// Kurs ekranında hangi kurs görünür: Beyer (temel metot) ya da Passacaglia; bu tarayıcıda hatırlanır
+let courseView = 'beyer';
+try { courseView = localStorage.getItem('courseView') || 'beyer'; } catch { /* depolama kapalı */ }
+const BEYER_POINTS = 15;   // küçük bir alıştırma: Passacaglia seviyesinden az
 const goTab = (t) => document.querySelector(`.tab[data-tab="${t}"]`).click();
 const LOCK_SVG = '<svg class="lock" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 5V4a3 3 0 1 1 6 0v1h.5c.3 0 .5.2.5.5v5c0 .3-.2.5-.5.5h-7a.5.5 0 0 1-.5-.5v-5c0-.3.2-.5.5-.5H3zm1.5 0h3V4a1.5 1.5 0 0 0-3 0v1z"/></svg>';
 // yıldız verilmeden bitirilmiş (puan sisteminden önceki) seviye: ✓
@@ -370,15 +375,24 @@ function renderLedger() {
   cb('st-stars').textContent = progress.totalStars();
   cb('st-streak').textContent = `${st.streak} gün`;
   cb('st-time').textContent = `${Math.floor(st.practiceSec / 60)} dk`;
-  cb('course-pct').textContent = `%${Math.round(progress.ratio() * 100)}`;
+  const pct = courseView === 'beyer' ? progress.beyerRatio(beyerTotal()) : progress.ratio();
+  cb('course-pct').textContent = `%${Math.round(pct * 100)}`;
 }
 
 let scoreArtDone = false;
+const COURSE_HEAD = {
+  beyer: ['Vorschule im Klavierspiel · Op. 101 · 1851', 'Beyer', 'Ferdinand Beyer — piyanoya ilk adımdan, kitabın sırasıyla seviye seviye'],
+  passacaglia: ['Süit No. 7 · HWV 432 · Londra, 1720', 'Passacaglia', 'G. F. Händel — sıfırdan parçanın tamamına, bölüm bölüm'],
+};
 function renderCourse() {
   if (!scoreArtDone) { document.getElementById('art-score').style.backgroundImage = scoreTileDataUrl(); scoreArtDone = true; }
+  const [over, title, sub] = COURSE_HEAD[courseView];
+  cb('folio-over').textContent = over; cb('folio-title').textContent = title; cb('folio-sub').textContent = sub;
+  for (const b of document.querySelectorAll('.course-switch [data-course]')) b.setAttribute('aria-selected', String(b.dataset.course === courseView));
   renderLedger();
   const list = cb('course-list');
   list.innerHTML = '';
+  if (courseView === 'beyer') { renderBeyer(list); return; }
   const next = progress.next();
 
   const page = (numeral, title, latin, meta, cls) => {
@@ -429,6 +443,91 @@ function renderCourse() {
       isNext: !!(next && next.final === f.id), onClick: () => startLevel({ final: f.id }),
     });
   }
+}
+
+/** Beyer: alıştırma açık mı (grubun ilki ya da öncekisi bitmiş) */
+function beyerOpen(it) {
+  return it.no === 1 || progress.isDone(beyerKey(it.level, it.group), it.no - 1);
+}
+/** Beyer: sıradaki (açık ve bitmemiş) alıştırma */
+function nextBeyer() {
+  return beyerOrder().find((it) => !progress.isDone(beyerKey(it.level, it.group), it.no) && beyerOpen(it)) || null;
+}
+
+/** Beyer kursu: kitabın bölümleri seviye seviye; hazır seviyelerde numaralı alıştırma düğmeleri */
+function renderBeyer(list) {
+  const next = nextBeyer();
+  let stage = 0;
+  for (const lv of BEYER_LEVELS) {
+    if (lv.stage !== stage) {
+      stage = lv.stage;
+      const h = document.createElement('h3');
+      h.className = 'stage-head';
+      h.textContent = STAGE_TITLES[stage];
+      list.appendChild(h);
+    }
+    const ready = isReady(lv);
+    const cur = next && next.level === lv.id;
+    const el = document.createElement('article');
+    el.className = 'page beyer-page' + (cur ? ' current' : '') + (ready ? '' : ' locked');
+    el.innerHTML = `<div class="page-head"><div class="numeral">${lv.id}</div>
+      <div class="page-title">${lv.title}</div>
+      <div class="page-meta">${lv.range} · kitapta s. ${lv.pages}</div></div>
+      <p class="goal">${lv.goal}</p>`;
+    if (!ready) {
+      const p = document.createElement('p');
+      p.className = 'soon';
+      p.innerHTML = `${LOCK_SVG} Notaları kitaptan aktarılıyor — yakında`;
+      el.appendChild(p);
+    } else {
+      for (const g of lv.groups) {
+        const key = beyerKey(lv.id, g.key);
+        const doneN = g.list.filter((_, i) => progress.isDone(key, i + 1)).length;
+        const sec = document.createElement('div');
+        sec.className = 'ex-group';
+        sec.innerHTML = `<div class="ex-head"><span>${g.title}</span><span class="ex-count">${doneN}/${g.list.length}</span></div><div class="ex-grid"></div>`;
+        const grid = sec.querySelector('.ex-grid');
+        g.list.forEach((_, i) => {
+          const it = { level: lv.id, group: g.key, no: i + 1 };
+          const done = progress.isDone(key, it.no);
+          const open = beyerOpen(it);
+          const isNext = !!next && next.level === it.level && next.group === it.group && next.no === it.no;
+          const b = document.createElement('button');
+          b.className = 'ex' + (done ? ' done' : '') + (isNext ? ' next' : '');
+          b.disabled = !done && !open;
+          const st = progress.stars(key, it.no);
+          b.textContent = String(it.no);
+          b.title = `${g.title} ${it.no}` + (done ? (st ? ` · ${'★'.repeat(st)}` : ' · tamam') : (b.disabled ? ' · önce bir öncekini bitir' : ''));
+          b.setAttribute('aria-label', b.title);
+          b.addEventListener('click', () => startBeyer(it));
+          grid.appendChild(b);
+        });
+        el.appendChild(sec);
+      }
+    }
+    list.appendChild(el);
+  }
+}
+
+function startBeyer(it) {
+  courseItem = { beyer: it };
+  show.showKeys([]);
+  const song = beyerSong(it.level, it.group, it.no);
+  stopAll();
+  selectSong(song);
+  player.loop = true;                       // Beyer: her numara "öğretmen memnun kalana dek" tekrarlanır
+  document.getElementById('chk-loop').checked = true;
+  setSpeed(song.course.speed);
+  goTab('show');
+  showBanner({ title: song.title, hint: song.course.hint });
+}
+
+for (const b of document.querySelectorAll('.course-switch [data-course]')) {
+  b.addEventListener('click', () => {
+    courseView = b.dataset.course;
+    try { localStorage.setItem('courseView', courseView); } catch { /* depolama kapalı */ }
+    renderCourse();
+  });
 }
 
 function showBanner({ title, hint, intro = false, hand = false }) {
@@ -514,10 +613,11 @@ cb('cb-rate').addEventListener('click', (e) => {
   const b = e.target.closest('[data-stars]');
   if (!b || !courseItem) return;
   const stars = Number(b.dataset.stars);
-  const s = courseItem.final ? 'F' : courseItem.section;
-  const l = courseItem.final ? courseItem.final : courseItem.level;
+  const bz = courseItem.beyer;
+  const s = bz ? beyerKey(bz.level, bz.group) : courseItem.final ? 'F' : courseItem.section;
+  const l = bz ? bz.no : courseItem.final ? courseItem.final : courseItem.level;
   const before = progress.rank().index;
-  const gained = progress.complete(s, l, stars);
+  const gained = bz ? progress.complete(s, l, stars, BEYER_POINTS) : progress.complete(s, l, stars);
   const r = progress.rank();
   const promo = r.index > before ? ` · yeni unvan: <b>${r.title}</b>` : (r.next ? ` · ${r.next.title} unvanına ${fmtPts(r.toNext)}` : '');
   toast(`${'★'.repeat(stars)} &nbsp; <b>+${gained}</b> puan${promo}`);
@@ -529,6 +629,12 @@ cb('cb-course').addEventListener('click', () => {
 
 /** Sıradaki seviyeye geç (yoksa kurs ekranına dön) */
 function continueCourse() {
+  if (courseItem ? courseItem.beyer : courseView === 'beyer') {
+    const nb = nextBeyer();
+    if (!nb) { banner.classList.add('hidden'); goTab('course'); return; }
+    startBeyer(nb);
+    return;
+  }
   const n = progress.next();
   if (!n) { banner.classList.add('hidden'); goTab('course'); return; }
   if (n.intro) startIntro(0);
