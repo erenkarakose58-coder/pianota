@@ -8,6 +8,7 @@
 import { toSteps } from './notation.js';
 import { RIGHT, LEFT, BOTH } from './stufe1.js';
 import { NO1 } from './no1.js';
+import { NO2 } from './no2.js';
 
 const BPM = 80;
 
@@ -31,8 +32,12 @@ export const BEYER_LEVELS = [
       { key: 'N', title: 'Tema ve çeşitlemeler', list: NO1, name: (ex) => (ex.label === 'Tema' ? 'No. 1 · Tema' : `No. 1 · Çeşitleme ${ex.label}`),
         hint: 'Sağ el beş parmak, başparmak Do5\'te. Eşliği uygulama çalıyor (kitapta öğretmen). Notalar bağlı (legato): parmak, bir sonraki basana kadar tuşta kalır; başta yüksek sesle say.' },
     ] },
-  { id: 3, stage: 1, title: 'Tema ve 8 çeşitleme — sol el', pages: '15–18', range: 'No. 2',
-    goal: 'Aynı fikir sol elde: öğretmen eşliğinde sol elle beş parmak ezgileri.' },
+  { id: 3, stage: 1, title: 'Tema ve 8 çeşitleme — sol el', pages: '14–17', range: 'No. 2', bpm: 92,
+    goal: 'Aynı fikir sol elde: öğretmen eşliğinde sol elle ezgiler. 6. çeşitlemeden sonra el beş parmak pozisyonuna açılır.',
+    groups: [
+      { key: 'N', title: 'Tema ve çeşitlemeler', list: NO2, name: (ex) => (ex.label === 'Tema' ? 'No. 2 · Tema' : `No. 2 · Çeşitleme ${ex.label}`),
+        hint: 'Sol el, Sol anahtarında: Sol–La–Si (3-2-1, başparmak Si4). 6. çeşitlemeden itibaren Sol–Re beş parmak (başparmak Re5). Eşliği uygulama çalıyor.' },
+    ] },
   { id: 4, stage: 1, title: 'İlk düetler: iki el birlikte', pages: '19–23', range: 'No. 3–11',
     goal: 'İki el ilk kez birlikte çalar (dört elli parçalar). "Çocuk şarkısı" (No. 10) ve "Guguk kuşu" (No. 11) bu bölümde.' },
   { id: 5, stage: 1, title: 'İki el, Do–Sol bölgesinde', pages: '24–30', range: 'No. 12–31',
