@@ -370,7 +370,11 @@ console.log('\n── 8. Beyer Op. 101 ──');
       }
     } catch (e) { errs++; firstErr ||= e.message; }
   }
-  check(order.length === 72, 'birinci seviye: 72 alıştırma (sağ, sol, iki el × 24)', String(order.length));
+  const per = (lv) => order.filter((x) => x.level === lv).length;
+  check(per(1) === 72, '1. seviye: 72 parmak vuruşu alıştırması (sağ, sol, iki el × 24)', String(per(1)));
+  check(per(2) === 13, '2. seviye: No. 1 tema + 12 çeşitleme', String(per(2)));
+  const withAcc = order.filter((x) => x.level === 2).every((x) => BC.beyerSong(x.level, x.group, x.no).notes.some((st) => st.a));
+  check(withAcc, 'No. 1: her parçada öğretmen eşliği var');
   check(errs === 0, 'her alıştırma okunuyor ve her ölçü tam', firstErr || 'tümü');
   check(noFinger === 0 && outOfPos === 0, 'her basışın parmağı var (1–5)', `${noFinger} eksik, ${outOfPos} aralık dışı`);
   const s1 = BC.beyerSong(1, 'R', 1);

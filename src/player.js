@@ -22,6 +22,7 @@ export class Player {
     this.song = null;
     this.speed = 1;
     this.loop = false;
+    this.accomp = true;   // eşlik (öğretmen partisi, adımdaki `a`) çalınsın mı
     this.playing = false;
     this._timer = null;
     this._noteIndex = 0;
@@ -129,6 +130,10 @@ export class Player {
       this._marks.push({ when, beat: this._noteBeat[this._noteIndex], beatSec });
       if (this._marks.length > 64) this._marks.splice(0, this._marks.length - 64);
       const ev = resolveNote(note);
+      // Eşlik: yalnız ses — düşen çubuk, el ve nota kâğıdı öğrencinin partisini gösterir
+      if (note.a && this.accomp) {
+        for (const [midi, hold] of note.a) audio.playNotes([midi], when, note.va ?? 0.5, Math.max(0.08, hold * beatSec * 0.95));
+      }
       if (ev) {
         // Ses ve görünüm AYNI olaydan çıkar: tuşun basılı kalma süresi her ikisinde de aynı.
         const holdSec = (beats) => Math.max(0.08, beats * beatSec * 0.92);

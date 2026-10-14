@@ -7,6 +7,8 @@
 //   |          ölçü çizgisi (yalnız denetim: her ölçü `meter` vuruş olmalı)
 //   |: ... :|  tekrar (kitaptaki gibi iki kez çalınır)
 // Sağ ve sol el ayrı yazılır, sonra uygulamanın adım biçimine ({r,l,d,hr,hl,fr,fl}) birleştirilir.
+// Eşlik (kitapta öğretmenin partisi) `a` ile verilir: bir ya da birkaç ses; uygulama yalnız
+// sesini çalar, adımda `a: [[midi, tutma_vuruşu], ...]` olarak durur.
 
 const LETTERS = 'cdefgab';
 const SEMI = [0, 2, 4, 5, 7, 9, 11];
@@ -84,7 +86,13 @@ export function toSteps(ex, label = '') {
         fingers: fingers && fingers.every(Boolean) ? fingers : null });
     }
   }
-  // Adım sınırları: iki elin bütün başlangıçları
+  for (const src of [].concat(ex.a || [])) {
+    for (const ev of parseVoice(src, ex.meter, `${label} eşlik`)) {
+      if (ev.notes.length) voices.push({ hand: 'A', t: ev.t, d: ev.d, midis: ev.notes.map((n) => n.midi) });
+      else voices.push({ hand: 'A', t: ev.t, d: ev.d, rest: true });
+    }
+  }
+  // Adım sınırları: bütün seslerin başlangıçları
   const end = Math.max(...voices.map((e) => e.t + e.d));
   const times = [...new Set(voices.map((e) => e.t).concat([end]))].sort((a, b) => a - b);
   const steps = [];
@@ -93,12 +101,17 @@ export function toSteps(ex, label = '') {
     const step = { d, v: ex.v ?? 0.72 };
     for (const e of voices) {
       if (e.rest || Math.abs(e.t - t) > 1e-9) continue;
+      if (e.hand === 'A') {
+        (step.a ||= []).push(...e.midis.map((m) => [m, e.d]));
+        continue;
+      }
       const k = e.hand === 'R' ? 'r' : 'l';
       step[k] = e.midis;
       step['h' + k] = e.d * 0.92;                 // tuş bir sonraki basışa kadar tutulur (legato)
       if (e.fingers) step['f' + k] = e.fingers;
     }
-    steps.push(step.r || step.l ? step : { rest: true, d });
+    if (step.r || step.l) steps.push(step);
+    else steps.push(step.a ? { d, a: step.a } : { rest: true, d });
   }
   return steps;
 }

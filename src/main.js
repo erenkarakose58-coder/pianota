@@ -496,8 +496,10 @@ function renderBeyer(list) {
           b.className = 'ex' + (done ? ' done' : '') + (isNext ? ' next' : '');
           b.disabled = !done && !open;
           const st = progress.stars(key, it.no);
-          b.textContent = String(it.no);
-          b.title = `${g.title} ${it.no}` + (done ? (st ? ` · ${'★'.repeat(st)}` : ' · tamam') : (b.disabled ? ' · önce bir öncekini bitir' : ''));
+          const ex = g.list[i];
+          b.textContent = ex.label === 'Tema' ? 'T' : String(ex.label || it.no);
+          if (ex.label) b.classList.add('wide');
+          b.title = (g.name ? g.name(ex) : `${g.title} ${it.no}`) + (done ? (st ? ` · ${'★'.repeat(st)}` : ' · tamam') : (b.disabled ? ' · önce bir öncekini bitir' : ''));
           b.setAttribute('aria-label', b.title);
           b.addEventListener('click', () => startBeyer(it));
           grid.appendChild(b);
@@ -508,6 +510,18 @@ function renderBeyer(list) {
     list.appendChild(el);
   }
 }
+
+// Eşlik (öğretmen partisi) aç/kapa — seçim bu tarayıcıda hatırlanır
+const accompBtn = cb('cb-accomp');
+function setAccomp(on) {
+  player.accomp = on;
+  accompBtn.setAttribute('aria-pressed', String(on));
+  accompBtn.textContent = on ? 'Eşlik: açık' : 'Eşlik: kapalı';
+  accompBtn.classList.toggle('active', on);
+  try { localStorage.setItem('accomp', on ? '1' : '0'); } catch { /* depolama kapalı */ }
+}
+try { setAccomp(localStorage.getItem('accomp') !== '0'); } catch { setAccomp(true); }
+accompBtn.addEventListener('click', () => setAccomp(!player.accomp));
 
 function startBeyer(it) {
   courseItem = { beyer: it };
@@ -520,6 +534,7 @@ function startBeyer(it) {
   setSpeed(song.course.speed);
   goTab('show');
   showBanner({ title: song.title, hint: song.course.hint });
+  accompBtn.classList.toggle('hidden', !song.notes.some((s) => s.a));
 }
 
 for (const b of document.querySelectorAll('.course-switch [data-course]')) {
@@ -537,6 +552,7 @@ function showBanner({ title, hint, intro = false, hand = false }) {
   cb('cb-hand').classList.toggle('hidden', !hand);
   for (const id of ['cb-listen', 'cb-prev', 'cb-next']) cb(id).classList.toggle('hidden', !intro);
   cb('cb-done').classList.toggle('hidden', intro);
+  cb('cb-accomp').classList.add('hidden');
   cb('cb-rate').classList.add('hidden');
 }
 

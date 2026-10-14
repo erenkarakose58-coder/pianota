@@ -14,6 +14,16 @@ Gerekenler: `pip install pymupdf numpy scipy pillow playwright`.
 - `heads.py SAYFA [porte ...]` — nota başlarının perdesini porte çizgilerine göre ölçer
   (`3F` = 3. porte Fa anahtarı). Ritim, tekrar işaretleri ve parmaklar sayfadan gözle okunur.
 
+**Audiveris (nota tanıma, 5.11.0, AGPL)** — öğretmen eşlikleri gibi yoğun akorlar için.
+Depoya konmadı; GitHub sürümünden (`Audiveris-5.11.0-windowsConsole-x86_64.msi`) `msiexec /a`
+ile bir klasöre açılır. Sayfa sayfa çalıştırılır; "Var." satırları girintili olduğu için
+her satırı ayrı bölüm sanmasın diye girinti anahtarı kapatılır (yoksa çıktılar birbirinin üstüne yazılır):
+
+    Audiveris.exe -batch -export -option org.audiveris.omr.sheet.ProcessingSwitches.indentations=false       -output omr/p10 -sheets 10 -- beyer_op101_peters.pdf
+    python mxl.py omr/p10/beyer_op101_peters.mxl     # ölçü ölçü özet; vuruşu tutmayan ölçüler göze batar
+
+Audiveris çıktısı olduğu gibi alınmaz: her ölçü sayfayla karşılaştırılır (noktalar, sesler, oktavlar).
+
 Aktarılan alıştırmalar `src/beyer/` altında kısa yazımla durur (bkz. `src/beyer/notation.js`);
 `node verify-piano.mjs` her ölçünün tam olduğunu ve her basışın parmağını denetler.
 

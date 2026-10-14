@@ -11,21 +11,9 @@ from scipy import ndimage as ndi
 DPI = 300
 NAMES = 'CDEFGAB'
 
+from staffutil import find_staves
 def staves_of(img):
-    dark = img < 140
-    W = img.shape[1]
-    rf = dark.sum(1) / W
-    ys = []
-    for y in np.nonzero(rf > 0.40)[0]:
-        if ys and y - ys[-1][-1] <= 2: ys[-1].append(y)
-        else: ys.append([y])
-    ys = [float(np.mean(g)) for g in ys]
-    out, i = [], 0
-    while i + 4 < len(ys):
-        g = ys[i:i + 5]; d = np.diff(g)
-        if d.max() < 1.6 * d.min() and d.mean() < DPI * 0.12: out.append(g); i += 5
-        else: i += 1
-    return out
+    return find_staves(img, DPI)
 
 def pitch(step, clef):
     # step 0 = alt çizgi: G anahtarı E4, F anahtarı G2
@@ -68,12 +56,15 @@ def main():
         heads = []
         for sl in ndi.find_objects(lab):
             h = sl[0].stop - sl[0].start; w = sl[1].stop - sl[1].start
-            if not (0.6 * sp <= h <= 1.5 * sp and 0.9 * sp <= w <= 2.0 * sp): continue
-            yc = (sl[0].start + sl[0].stop) / 2 + top
+            if not (0.6 * sp <= h <= 6 * sp and 0.9 * sp <= w <= 2.0 * sp): continue
             xc = (sl[1].start + sl[1].stop) / 2
             ratio = raw[sl].mean()          # dolu baş ~0.8+, boş ~0.5
-            step = round((s[4] - yc) / (sp / 2))
-            heads.append((int(xc), pitch(step, clef), 'd' if ratio > 0.72 else 'b'))
+            # üst üste binmiş akor başları (üçlü aralıklar): yüksekliğe göre böl
+            k = 1 if h <= 1.5 * sp else round((h - 0.95 * sp) / sp) + 1
+            for i in range(k):
+                yc = (sl[0].start + 0.475 * sp + i * (h - 0.95 * sp) / max(1, k - 1)) + top if k > 1 else (sl[0].start + sl[0].stop) / 2 + top
+                step = round((s[4] - yc) / (sp / 2))
+                heads.append((int(xc), pitch(step, clef), ('d' if ratio > 0.72 else 'b') + ('*' if k > 1 else '')))
         heads.sort()
         print(f'porte {k} ({clef}):', ' '.join(f'{x}:{p}{f}' for x, p, f in heads))
 

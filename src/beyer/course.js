@@ -7,6 +7,7 @@
 
 import { toSteps } from './notation.js';
 import { RIGHT, LEFT, BOTH } from './stufe1.js';
+import { NO1 } from './no1.js';
 
 const BPM = 80;
 
@@ -24,8 +25,12 @@ export const BEYER_LEVELS = [
         hint: 'İki el aynı anda. 1–12\'de eller karşıt yönde gider (biri çıkarken öteki iner); 13–24\'te iki el aynı notaları bir oktav arayla çalar.' },
     ],
   },
-  { id: 2, stage: 1, title: 'Tema ve 12 çeşitleme — sağ el', pages: '11–14', range: 'No. 1',
-    goal: 'İlk ezgi: öğretmen eşlik eder (üç el), öğrenci yalnız sağ elle Do–Sol arasında çalar. Bağlı (legato) çalma ve susları sayma.' },
+  { id: 2, stage: 1, title: 'Tema ve 12 çeşitleme — sağ el', pages: '10–13', range: 'No. 1', bpm: 92,
+    goal: 'İlk ezgi: öğretmen eşlik eder (üç el), öğrenci yalnız sağ elle Do–Sol arasında çalar. Bağlı (legato) çalma ve susları sayma.',
+    groups: [
+      { key: 'N', title: 'Tema ve çeşitlemeler', list: NO1, name: (ex) => (ex.label === 'Tema' ? 'No. 1 · Tema' : `No. 1 · Çeşitleme ${ex.label}`),
+        hint: 'Sağ el beş parmak, başparmak Do5\'te. Eşliği uygulama çalıyor (kitapta öğretmen). Notalar bağlı (legato): parmak, bir sonraki basana kadar tuşta kalır; başta yüksek sesle say.' },
+    ] },
   { id: 3, stage: 1, title: 'Tema ve 8 çeşitleme — sol el', pages: '15–18', range: 'No. 2',
     goal: 'Aynı fikir sol elde: öğretmen eşliğinde sol elle beş parmak ezgileri.' },
   { id: 4, stage: 1, title: 'İlk düetler: iki el birlikte', pages: '19–23', range: 'No. 3–11',
@@ -63,9 +68,9 @@ export function beyerSong(levelId, groupKey, no) {
   return {
     id: `kurs-beyer-${levelId}${groupKey}-${no}`,
     level: 'kurs',
-    title: `Beyer · ${g.title} ${no}`,
+    title: `Beyer · ${g.name ? g.name(ex) : `${g.title} ${no}`}`,
     desc: g.hint,
-    bpm: BPM,
+    bpm: lv.bpm || BPM,
     beatsPerMeasure: ex.meter,
     notes: toSteps(ex, label),
     course: { beyer: { level: levelId, group: groupKey, no }, speed: 0.75, hint: g.hint },
