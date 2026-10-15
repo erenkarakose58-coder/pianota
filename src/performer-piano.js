@@ -15,6 +15,10 @@
 //   • tuş yüksekliği= klip boyunca parmak uçlarının ortalama yüksekliği
 //   • klavye önü    = parmak uçlarının ortalama ileri mesafesi − tuşa dokunma payı
 //   • orta Do       = kalçanın hizasında
+//
+// Gövde eğilmesi: eller gövdeden uzaktaki tuşlara (ör. Beyer'de sol el orta Do'nun
+// üstünde) uzanınca kol tek başına yetişmez. Gerçek piyanist gibi gövde o yana eğilir
+// ve döner; her karede iki elin de yetişeceği EN KÜÇÜK eğilme/dönme aranır (`_leanGoal`).
 
 import * as THREE from 'three';
 import { solveElbow } from './performer.js';
@@ -41,6 +45,11 @@ const FINGER_SLOPE = 0.61;   // kökten uca bakış açısı (rad ≈ 35°), aş
 const FINGER_Z = [0.030, 0.005, 0, 0.005, 0.020];
 // Başparmak basarken bileğin tuşlara doğru ilerlemesi / alçalması (m)
 const THUMB_LEAN_Z = 0.019, THUMB_LEAN_Y = 0.004;
+// Gövde eğilmesi sınırları (rad) ve kolun "rahat" uzanma oranı (omuz→bilek / kol boyu)
+const LEAN_ROLL_MAX = 0.40, LEAN_YAW_MAX = 0.55, ARM_COMFORT = 0.93;
+const SPINE_KEYS = ['Spine', 'Spine1', 'Spine2'];
+// Taburede yana kayma: iki elin ortası bu kadar (m) dışarıdaysa çalan o yana kayar (en çok SLIDE_MAX)
+const SLIDE_FREE = 0.06, SLIDE_GAIN = 0.7, SLIDE_MAX = 0.12;
 
 
 const _q = new THREE.Quaternion();
@@ -89,6 +98,10 @@ export class RiggedPerformer {
 
     this._applyBasePose(character.animations);
     this._captureRest();
+    this.spine = SPINE_KEYS.map((k) => this.bones[k]).filter(Boolean);
+    this.spineRest = this.spine.map((b) => b.quaternion.clone());
+    this.lean = { roll: 0, yaw: 0, slide: 0 };
+    this.hipsRest = this.bones.Hips ? this.bones.Hips.position.clone() : null;
     this._deriveWristOffset();
     this.hands = ['Left', 'Right'].map((side) => this._newHand(side));
   }
@@ -438,8 +451,89 @@ export class RiggedPerformer {
         const goal = note ? this._pressGoal(note) : this._hoverGoal(hand, fi, hand.wrist);
         hand.tips[fi].pos.lerp(goal, kTip);
       }
-      this._solveHand(hand);
     }
+
+    // Taburede kayma: ellerin ortası klavyenin bir yanına kaydıysa gövde de o yana kayar
+    if (this.hipsRest) {
+      const midX = (this.hands[0].wrist.x + this.hands[1].wrist.x) / 2;
+      const ex = Math.sign(midX) * Math.max(0, Math.abs(midX) - SLIDE_FREE);
+      const goal = THREE.MathUtils.clamp(ex * SLIDE_GAIN, -SLIDE_MAX, SLIDE_MAX);
+      this.lean.slide += (goal - this.lean.slide) * (dt >= 0.5 ? 1 : 1 - Math.exp(-dt * 5));
+      const H = this.bones.Hips;
+      H.position.copy(this.hipsRest);
+      // dünya yönündeki kaymayı kalçanın ebeveyn uzayına çevir
+      H.parent.updateWorldMatrix(true, false);
+      const pw = H.parent.localToWorld(this.hipsRest.clone()).addScaledVector(this.layout.side, this.lean.slide);
+      H.position.copy(H.parent.worldToLocal(pw));
+      H.updateWorldMatrix(false, false);
+    }
+
+    // Gövde: iki elin de yetişeceği en küçük eğilme; yumuşakça oraya gider
+    if (this.spine.length) {
+      const goal = this._leanGoal();
+      const k = dt >= 0.5 ? 1 : 1 - Math.exp(-dt * 8);
+      this.lean.roll += (goal.roll - this.lean.roll) * k;
+      this.lean.yaw += (goal.yaw - this.lean.yaw) * k;
+      this._applyLean(this.lean.roll, this.lean.yaw);
+    }
+    for (const hand of this.hands) this._solveHand(hand);
+  }
+
+  /** Omurgayı (Spine, Spine1, Spine2) eşit paylarla eğ (ileri ekseni) ve döndür (dikey) */
+  _applyLean(roll, yaw) {
+    const n = this.spine.length;
+    const qr = new THREE.Quaternion().setFromAxisAngle(this.layout.fwd, roll / n);
+    const qy = new THREE.Quaternion().setFromAxisAngle(UP, yaw / n);
+    const part = qy.multiply(qr);
+    this.spine.forEach((b, i) => {
+      b.quaternion.copy(this.spineRest[i]);
+      b.parent.updateWorldMatrix(true, false);
+      const P = b.parent.getWorldQuaternion(new THREE.Quaternion());
+      // dünya uzayındaki dönüşü ebeveyn uzayına çevir: P⁻¹ · R · P · dinlenme
+      b.quaternion.copy(P.clone().invert().multiply(part).multiply(P).multiply(this.spineRest[i]));
+      b.updateWorldMatrix(false, false);
+    });
+  }
+
+  /**
+   * İki elin bileği omuzdan kol boyunun ARM_COMFORT katından uzaksa gövde yardım eder.
+   * Kaba ızgara + ince arama: maliyet = yetişememe² (baskın) + küçük eğilme tercihi.
+   */
+  _leanGoal() {
+    const g = this.piano.group;
+    g.updateWorldMatrix(true, false);
+    const targets = this.hands.map((h) => ({
+      side: h.side, w: g.localToWorld(h.wrist.clone()),
+      reach: ARM_COMFORT * (this.limb[h.side].L1 + this.limb[h.side].L2),
+    }));
+    const cost = (roll, yaw) => {
+      this._applyLean(roll, yaw);
+      let c = 0;
+      for (const t of targets) {
+        const sh = this.bones[`${t.side}Arm`];
+        sh.updateWorldMatrix(true, false);
+        const over = wp(sh).distanceTo(t.w) - t.reach;
+        if (over > 0) c += over * over * 1e4;
+      }
+      return c + 0.02 * (roll * roll + yaw * yaw);
+    };
+    let best = { roll: 0, yaw: 0, c: cost(0, 0) };
+    if (best.c > 1e-3) {
+      for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) {
+        const roll = (i / 4) * LEAN_ROLL_MAX, yaw = (j / 4) * LEAN_YAW_MAX;
+        const c = cost(roll, yaw);
+        if (c < best.c) best = { roll, yaw, c };
+      }
+      // ince arama: en iyinin çevresinde yarım adımlar
+      const dr = LEAN_ROLL_MAX / 8, dy = LEAN_YAW_MAX / 8;
+      for (const [a, b] of [[dr, 0], [-dr, 0], [0, dy], [0, -dy], [dr, dy], [-dr, -dy], [dr, -dy], [-dr, dy]]) {
+        const roll = THREE.MathUtils.clamp(best.roll + a, -LEAN_ROLL_MAX, LEAN_ROLL_MAX);
+        const yaw = THREE.MathUtils.clamp(best.yaw + b, -LEAN_YAW_MAX, LEAN_YAW_MAX);
+        const c = cost(roll, yaw);
+        if (c < best.c) best = { roll, yaw, c };
+      }
+    }
+    return best;
   }
 
   /** Bir elin tüm zincirini çöz: kol → el → parmaklar */

@@ -225,7 +225,11 @@ const inside = (p, s) => p.x > s.min[0] && p.x < s.max[0] && p.y > s.min[1] && p
 const R = { tip: 0, wrist: 0, bend: 0, palm: 0, yaw: 0, solid: 0, offKey: 0, below: 0, thumbSide: 0, elbow: 0, wideMiss: 0, wideSteps: 0 };
 const worstAt = {};
 let stepCount = 0;
-for (const song of SONGS) {
+// Beyer alıştırmaları da (kitabın parmaklarıyla) — 3B el her basışta doğru parmakla inmeli
+const BC5 = await import('./src/beyer/course.js');
+const BEYER_SONGS = BC5.beyerOrder().map((it) => BC5.beyerSong(it.level, it.group, it.no));
+const perFinger = Array.from({ length: 2 }, () => Array(5).fill(0));
+for (const song of [...SONGS, ...BEYER_SONGS]) {
   perf.releaseAll();
   for (let i = 0; i < 90; i++) { world.update(0.016); perf.update(0.016); }
   for (const note of song.notes) {
@@ -252,6 +256,9 @@ for (const song of SONGS) {
         const tip = perf.fingerTipWorld(hand.side, fi);
         const e = tip.distanceTo(g.localToWorld(hand.tips[fi].pos.clone()));
         if (!wide && e > R.tip) { R.tip = e; worstAt.tip = `${song.id} ${hand.side} p${fi + 1}`; }
+        if (hand.notes.some((n) => n.finger === fi) && e > 0.008) {
+          perFinger[hand.side === 'Right' ? 0 : 1][fi]++;
+        }
         const tl = toLocal(tip);
         if (tl.y < -0.012) R.below++;
         if (tl.z < -0.150) { R.solid++; worstAt.solid = `${song.id} ${hand.side} p${fi + 1} parmak ucu kasada`; }
@@ -289,7 +296,9 @@ for (const song of SONGS) {
       // dirsek: omuzdan aşağıda, dışarıda ve bileğin gerisinde
       {
         const e = toLocal(wpos(B[`${hand.side}ForeArm`])), w = toLocal(wpos(hb)), sh2 = toLocal(wpos(B[`${hand.side}Arm`]));
-        const outward = Math.abs(e.x) > 0.12 && Math.sign(e.x) === hand.dir; // gövdenin yanında, ortaya geçmeden (gövde yarı genişliği ~0.12 m)
+        // gövdenin yanında, ortaya geçmeden — gövde eğilip dönebildiği için omuzların ortasına göre
+        const mid = toLocal(wpos(B.LeftArm)).add(toLocal(wpos(B.RightArm))).multiplyScalar(0.5);
+        const outward = (e.x - mid.x) * hand.dir > 0.04;   // el ortaya yakınken dirsek de içeri gelir; orta çizgiyi geçmesin
         if (!(e.y < sh2.y && e.z > w.z && outward)) { R.elbow++; worstAt.elbow = `${song.id} ${hand.side} dirsek ${f3(e)} omuz ${f3(sh2)} bilek ${f3(w)} [aşağı:${e.y < sh2.y} geri:${e.z > w.z} dışarı:${outward}]`; }
       }
 
@@ -307,6 +316,7 @@ for (const song of SONGS) {
   }
 }
 console.log(`  ${stepCount} adım çalındı`);
+console.log(`  (Beyer: ${BEYER_SONGS.length} alıştırma dahil) basan parmak hedefe 8 mm+ uzak, sağ/sol p1..p5: ${JSON.stringify(perFinger)}`);
 check(R.wrist < 0.003, 'bilek hedefe oturuyor (kol yetişiyor)', `en kötü ${mm(R.wrist)} @ ${worstAt.wrist || '-'}`);
 check(R.tip < 0.015, 'parmak ucu hedefine oturuyor', `en kötü ${mm(R.tip)} @ ${worstAt.tip || '-'}`);
 check(R.offKey === 0, 'basan parmak ucu doğru tuşun üstünde', R.offKey ? `${R.offKey} ıska, örn ${worstAt.offKey}` : 'tümü isabetli');
