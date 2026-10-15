@@ -175,3 +175,10 @@
 
 /* Playfair rakamları varsayılan olarak eski usul (basık); düz hizalı olsun */
 .numeral, .seal, .stats dd, .rank-title, .page-title, .folio-title, .toast, .cb-title { font-variant-numeric: lining-nums tabular-nums; }
+
+/* Dar ekranda üst menü sekmeleri sayfayı taşırmasın: yatay kaydırılır */
+@media (max-width: 700px) {
+  .tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab { flex: none; }
+}

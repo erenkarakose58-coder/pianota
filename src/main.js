@@ -11,6 +11,7 @@ import { SheetMusic } from './sheet.js';
 import { scoreTileDataUrl } from './art-score.js';
 import { SECTIONS, LEVELS, FINAL_LEVELS, INTRO, CourseProgress, levelSong, finalSong, roman } from './course.js';
 import { BEYER_LEVELS, STAGE_TITLES, isReady, beyerKey, beyerSong, beyerOrder, beyerTotal } from './beyer/course.js';
+import { parsePitch } from './beyer/notation.js';
 
 // Listede olmayan (kurs) şarkıları: id → şarkı. Başlangıçta selectSong'dan önce tanımlı olmalı.
 const extraSongs = new Map();
@@ -392,6 +393,8 @@ function renderCourse() {
   renderLedger();
   const list = cb('course-list');
   list.innerHTML = '';
+  list.className = '';
+  document.querySelector('#course-panel .folio').classList.remove('lvl-open');
   if (courseView === 'beyer') { renderBeyer(list); return; }
   const next = progress.next();
 
@@ -445,18 +448,48 @@ function renderCourse() {
   }
 }
 
-/** Beyer: alıştırma açık mı (grubun ilki ya da öncekisi bitmiş) */
-function beyerOpen(it) {
-  return it.no === 1 || progress.isDone(beyerKey(it.level, it.group), it.no - 1);
-}
-/** Beyer: sıradaki (açık ve bitmemiş) alıştırma */
+/** Beyer: sıradaki (bitmemiş ilk) alıştırma — kitabın sırasıyla; hepsi seçilebilir, bu yalnız öneri */
 function nextBeyer() {
-  return beyerOrder().find((it) => !progress.isDone(beyerKey(it.level, it.group), it.no) && beyerOpen(it)) || null;
+  return beyerOrder().find((it) => !progress.isDone(beyerKey(it.level, it.group), it.no)) || null;
 }
 
-/** Beyer kursu: kitabın bölümleri seviye seviye; hazır seviyelerde numaralı alıştırma düğmeleri */
+// ── Beyer sayfaları: bölüm haritası (#beyer) ve bölüm sayfası (#beyer/3) ──
+let beyerLevel = null;                     // açık bölüm; null = harita
+function beyerRoute() {
+  const m = /^#beyer(?:\/(\d+))?$/.exec(location.hash);
+  if (!m) return false;
+  beyerLevel = m[1] ? Number(m[1]) : null;
+  if (!BEYER_LEVELS.some((l) => l.id === beyerLevel)) beyerLevel = null;
+  return true;
+}
+const goBeyer = (id) => { location.hash = id ? `#beyer/${id}` : '#beyer'; };
+window.addEventListener('hashchange', () => {
+  if (!beyerRoute()) return;
+  courseView = 'beyer';
+  if (!document.querySelector('.tab[data-tab="course"]').classList.contains('active')) goTab('course');
+  else renderCourse();
+  document.getElementById(beyerLevel ? 'course-list' : 'course-panel').scrollIntoView({ block: 'start' });
+});
+
+/** Bölümün alıştırma sayıları: [biten, toplam] */
+function levelCount(lv) {
+  if (!isReady(lv)) return [0, 0];
+  let done = 0, total = 0;
+  for (const g of lv.groups) g.list.forEach((_, i) => { total++; if (progress.isDone(beyerKey(lv.id, g.key), i + 1)) done++; });
+  return [done, total];
+}
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
 function renderBeyer(list) {
+  document.querySelector('#course-panel .folio').classList.toggle('lvl-open', beyerLevel != null);
+  if (beyerLevel == null) renderBeyerMap(list);
+  else renderBeyerLevel(list, BEYER_LEVELS.find((l) => l.id === beyerLevel));
+}
+
+/** Harita: kademeler ve bölüm kartları */
+function renderBeyerMap(list) {
   const next = nextBeyer();
+  list.className = 'beyer-map';
   let stage = 0;
   for (const lv of BEYER_LEVELS) {
     if (lv.stage !== stage) {
@@ -467,48 +500,155 @@ function renderBeyer(list) {
       list.appendChild(h);
     }
     const ready = isReady(lv);
-    const cur = next && next.level === lv.id;
-    const el = document.createElement('article');
-    el.className = 'page beyer-page' + (cur ? ' current' : '') + (ready ? '' : ' locked');
-    el.innerHTML = `<div class="page-head"><div class="numeral">${lv.id}</div>
-      <div class="page-title">${lv.title}</div>
-      <div class="page-meta">${lv.range} · kitapta s. ${lv.pages}</div></div>
-      <p class="goal">${lv.goal}</p>`;
-    if (!ready) {
-      const p = document.createElement('p');
-      p.className = 'soon';
-      p.innerHTML = `${LOCK_SVG} Notaları kitaptan aktarılıyor — yakında`;
-      el.appendChild(p);
-    } else {
-      for (const g of lv.groups) {
-        const key = beyerKey(lv.id, g.key);
-        const doneN = g.list.filter((_, i) => progress.isDone(key, i + 1)).length;
-        const sec = document.createElement('div');
-        sec.className = 'ex-group';
-        sec.innerHTML = `<div class="ex-head"><span>${g.title}</span><span class="ex-count">${doneN}/${g.list.length}</span></div><div class="ex-grid"></div>`;
-        const grid = sec.querySelector('.ex-grid');
-        g.list.forEach((_, i) => {
-          const it = { level: lv.id, group: g.key, no: i + 1 };
-          const done = progress.isDone(key, it.no);
-          const open = beyerOpen(it);
-          const isNext = !!next && next.level === it.level && next.group === it.group && next.no === it.no;
-          const b = document.createElement('button');
-          b.className = 'ex' + (done ? ' done' : '') + (isNext ? ' next' : '');
-          b.disabled = !done && !open;
-          const st = progress.stars(key, it.no);
-          const ex = g.list[i];
-          b.textContent = ex.label === 'Tema' ? 'T' : String(ex.label || it.no);
-          if (ex.label) b.classList.add('wide');
-          b.title = (g.name ? g.name(ex) : `${g.title} ${it.no}`) + (done ? (st ? ` · ${'★'.repeat(st)}` : ' · tamam') : (b.disabled ? ' · önce bir öncekini bitir' : ''));
-          b.setAttribute('aria-label', b.title);
-          b.addEventListener('click', () => startBeyer(it));
-          grid.appendChild(b);
-        });
-        el.appendChild(sec);
-      }
-    }
-    list.appendChild(el);
+    const [done, total] = levelCount(lv);
+    const isNext = !!next && next.level === lv.id;
+    const state = !ready ? 'soon' : done === total ? 'done' : done > 0 ? 'going' : 'new';
+    const label = { soon: 'Yakında', done: 'Tamamlandı', going: 'Devam et', new: 'Başla' }[state];
+    const b = document.createElement('button');
+    b.className = `lv-card ${state}${isNext ? ' next' : ''}`;
+    b.innerHTML = `
+      <span class="lv-num">${lv.id}</span>
+      <span class="lv-body">
+        <span class="lv-range">${esc(lv.range)}${isNext ? ' · <b>sıradaki</b>' : ''}</span>
+        <span class="lv-title">${esc(lv.title)}</span>
+        <span class="lv-blurb">${esc(lv.blurb)}</span>
+        ${ready ? `<span class="lv-bar"><i style="width:${Math.round((done / total) * 100)}%"></i></span>
+        <span class="lv-meta">${done}/${total} alıştırma</span>` : '<span class="lv-meta">Notaları kitaptan aktarılıyor</span>'}
+      </span>
+      <span class="lv-go">${label} ›</span>`;
+    b.setAttribute('aria-label', `Bölüm ${lv.id}: ${lv.title}. ${label}`);
+    b.addEventListener('click', () => goBeyer(lv.id));
+    list.appendChild(b);
   }
+}
+
+/** El pozisyonu: küçük klavyede iki elin beş tuşu ve parmak numaraları */
+function positionSvg(thumbR, thumbL) {
+  const R = thumbR ? parsePitch(thumbR).white : null, L = thumbL ? parsePitch(thumbL).white : null;
+  const marks = new Map();                 // beyaz tuş sırası → {hand, finger}
+  if (R != null) for (let f = 1; f <= 5; f++) marks.set(R + f - 1, { h: 'R', f });
+  if (L != null) for (let f = 1; f <= 5; f++) marks.set(L - f + 1, { h: 'L', f });
+  const ws = [...marks.keys()];
+  const lo = Math.min(...ws) - 1, hi = Math.max(...ws) + 1;
+  const n = hi - lo + 1, KW = 26, KH = 96;
+  const names = ['Do', 'Re', 'Mi', 'Fa', 'Sol', 'La', 'Si'];
+  let svg = `<svg class="pos-kb" viewBox="0 0 ${n * KW + 2} ${KH + 30}" role="img" aria-label="El pozisyonu">`;
+  for (let i = 0; i < n; i++) {
+    const w = lo + i, mk = marks.get(w), x = 1 + i * KW;
+    svg += `<rect x="${x}" y="1" width="${KW}" height="${KH}" rx="3" class="pk-w${mk ? ` on ${mk.h}` : ''}"/>`;
+    if (mk) svg += `<circle cx="${x + KW / 2}" cy="${KH - 16}" r="10" class="pk-dot ${mk.h}"/><text x="${x + KW / 2}" y="${KH - 12}" class="pk-f">${mk.f}</text>`;
+    const nm = names[((w % 7) + 7) % 7];
+    svg += `<text x="${x + KW / 2}" y="${KH + 18}" class="pk-n${mk ? ' on' : ''}">${nm}${nm === 'Do' ? Math.floor(w / 7) : ''}</text>`;
+  }
+  for (let i = 0; i < n - 1; i++) {
+    const pc = ((lo + i) % 7 + 7) % 7;
+    if (pc === 2 || pc === 6) continue;    // Mi–Fa ve Si–Do arasında siyah tuş yok
+    svg += `<rect x="${1 + (i + 1) * KW - 8}" y="1" width="16" height="${KH * 0.6}" rx="2" class="pk-b"/>`;
+  }
+  return svg + '</svg>';
+}
+
+/** Alıştırmanın kısa künyesi: eller, ölçü, ölçü sayısı, eşlik */
+function exMeta(lv, g, ex, i) {
+  const song = beyerSong(lv.id, g.key, i + 1);
+  const beats = song.notes.reduce((a, s) => a + s.d, 0);
+  const hands = ex.r && ex.l ? 'İki el' : ex.r ? 'Sağ el' : 'Sol el';
+  return { hands, meter: `${ex.meter}/4`, bars: Math.round(beats / ex.meter), acc: !!ex.a };
+}
+
+/** Bölüm sayfası: ne öğreneceksin, el pozisyonu, nasıl çalışılır, alıştırmalar */
+function renderBeyerLevel(list, lv) {
+  list.className = 'beyer-level';
+  const ready = isReady(lv);
+  const [done, total] = levelCount(lv);
+  const next = nextBeyer();
+  const first = ready ? lv.groups[0].list[0] : null;
+  const idx = BEYER_LEVELS.indexOf(lv);
+  const prev = BEYER_LEVELS[idx - 1], nxt = BEYER_LEVELS[idx + 1];
+
+  const head = document.createElement('section');
+  head.className = 'lvl-head';
+  head.innerHTML = `
+    <button class="lvl-back" type="button">‹ Bölümler</button>
+    <div class="lvl-title-row">
+      <span class="lv-num big">${lv.id}</span>
+      <div>
+        <p class="lvl-over">${esc(STAGE_TITLES[lv.stage])} · ${esc(lv.range)} · kitapta s. ${esc(lv.pages)}</p>
+        <h3 class="lvl-title">${esc(lv.title)}</h3>
+        <p class="lvl-goal">${esc(lv.goal)}</p>
+      </div>
+    </div>
+    ${ready ? `<div class="lvl-progress"><span class="lv-bar"><i style="width:${Math.round((done / total) * 100)}%"></i></span><span>${done}/${total} alıştırma</span></div>` : ''}`;
+  head.querySelector('.lvl-back').addEventListener('click', () => goBeyer(null));
+  list.appendChild(head);
+
+  const info = document.createElement('section');
+  info.className = 'lvl-info';
+  info.innerHTML = `
+    <div class="lvl-card">
+      <h4>Bu bölümde öğreneceklerin</h4>
+      <ul class="learn">${lv.learn.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+    </div>
+    ${first ? `<div class="lvl-card">
+      <h4>El pozisyonu <small>(ilk alıştırma)</small></h4>
+      ${positionSvg(first.r ? first.thumbR : null, first.l ? first.thumbL : null)}
+      <p class="pos-legend"><span class="sw R"></span> sağ el &nbsp; <span class="sw L"></span> sol el &nbsp;·&nbsp; dairedeki sayı = parmak</p>
+    </div>` : ''}
+    <div class="lvl-card how">
+      <h4>Nasıl çalışılır</h4>
+      <ol>
+        <li><b>Dinle:</b> alıştırmayı aç, 0,5× hızda çubukların düştüğü tuşlara bak.</li>
+        <li><b>Elini yerleştir:</b> parmaklarını pozisyondaki tuşların üstüne koy.</li>
+        <li><b>Yavaş çal:</b> parça döngüde tekrar eder; çubuk tuşa değdiğinde bas.</li>
+        <li><b>Hızlan:</b> rahatlayınca hızı artır, sonra <b>Tamamladım</b> de ve kendine yıldız ver.</li>
+      </ol>
+    </div>`;
+  list.appendChild(info);
+
+  if (!ready) {
+    const p = document.createElement('p');
+    p.className = 'lvl-soon';
+    p.innerHTML = `${LOCK_SVG} Bu bölümün notaları kitaptan aktarılıyor. Hazır olunca alıştırmalar burada görünecek.`;
+    list.appendChild(p);
+  } else {
+    for (const g of lv.groups) {
+      const key = beyerKey(lv.id, g.key);
+      const sec = document.createElement('section');
+      sec.className = 'ex-list';
+      const doneN = g.list.filter((_, i) => progress.isDone(key, i + 1)).length;
+      sec.innerHTML = `<h4 class="ex-list-head"><span>${esc(g.title)}</span><span class="ex-count">${doneN}/${g.list.length}</span></h4><p class="ex-hint">${esc(g.hint)}</p><div class="ex-rows"></div>`;
+      const rows = sec.querySelector('.ex-rows');
+      g.list.forEach((ex, i) => {
+        const it = { level: lv.id, group: g.key, no: i + 1 };
+        const isDone = progress.isDone(key, it.no);
+        const st = progress.stars(key, it.no);
+        const isNext = !!next && next.level === it.level && next.group === it.group && next.no === it.no;
+        const m = exMeta(lv, g, ex, i);
+        const name = g.name ? g.name(ex) : `${g.title} ${it.no}`;
+        const b = document.createElement('button');
+        b.className = 'ex-row' + (isDone ? ' done' : '') + (isNext ? ' next' : '');
+        b.innerHTML = `
+          <span class="ex-no">${esc(ex.label === 'Tema' ? 'T' : (ex.label || it.no))}</span>
+          <span class="ex-main">
+            <span class="ex-name">${esc(name.replace(/^No\. \d+ · /, ''))}</span>
+            <span class="ex-tags"><i>${m.hands}</i><i>${m.meter}</i><i>${m.bars} ölçü</i>${m.acc ? '<i class="acc">eşlikli</i>' : ''}</span>
+          </span>
+          <span class="ex-state">${isDone ? (st ? `<b>${'★'.repeat(st)}</b>${'☆'.repeat(3 - st)}` : '✓') : isNext ? 'Sıradaki' : ''}</span>
+          <span class="ex-play" aria-hidden="true">▶</span>`;
+        b.setAttribute('aria-label', `${name}${isDone ? ', tamamlandı' : ''}${isNext ? ', sıradaki' : ''}. Çal`);
+        b.addEventListener('click', () => startBeyer(it));
+        rows.appendChild(b);
+      });
+      list.appendChild(sec);
+    }
+  }
+
+  const nav = document.createElement('nav');
+  nav.className = 'lvl-nav';
+  nav.innerHTML = `${prev ? `<button type="button" data-go="${prev.id}">‹ ${prev.id}. ${esc(prev.title)}</button>` : '<span></span>'}
+    ${nxt ? `<button type="button" data-go="${nxt.id}">${nxt.id}. ${esc(nxt.title)} ›</button>` : '<span></span>'}`;
+  nav.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => goBeyer(Number(b.dataset.go))));
+  list.appendChild(nav);
 }
 
 // Eşlik (öğretmen partisi) aç/kapa — seçim bu tarayıcıda hatırlanır
@@ -525,6 +665,9 @@ accompBtn.addEventListener('click', () => setAccomp(!player.accomp));
 
 function startBeyer(it) {
   courseItem = { beyer: it };
+  // "Kursa dön" bu alıştırmanın bölümüne döner (hashchange tetiklemeden adresi güncelle)
+  beyerLevel = it.level;
+  history.replaceState(null, '', `#beyer/${it.level}`);
   show.showKeys([]);
   const song = beyerSong(it.level, it.group, it.no);
   stopAll();
@@ -680,6 +823,9 @@ player.onLoop = () => {
 showSelect.addEventListener('change', () => {
   if (!showSelect.value.startsWith('kurs-')) { banner.classList.add('hidden'); courseItem = null; show.showKeys([]); }
 });
+
+// Adres #beyer veya #beyer/3 ise kurs sekmesi o sayfayla açılır
+if (beyerRoute()) { courseView = 'beyer'; goTab('course'); }
 
 // URL ile sekme açma: ?tab=lessons | ?tab=three
 const urlTab = new URLSearchParams(location.search).get('tab');
