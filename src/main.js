@@ -12,6 +12,7 @@ import { scoreTileDataUrl } from './art-score.js';
 import { SECTIONS, LEVELS, FINAL_LEVELS, INTRO, CourseProgress, levelSong, finalSong, roman } from './course.js';
 import { BEYER_LEVELS, STAGE_TITLES, isReady, beyerKey, beyerSong, beyerOrder, beyerTotal } from './beyer/course.js';
 import { parsePitch } from './beyer/notation.js';
+import { Mentor } from './mentor.js';
 
 // Listede olmayan (kurs) şarkıları: id → şarkı. Başlangıçta selectSong'dan önce tanımlı olmalı.
 const extraSongs = new Map();
@@ -449,8 +450,16 @@ function renderCourse() {
 }
 
 /** Beyer: sıradaki (bitmemiş ilk) alıştırma — kitabın sırasıyla; hepsi seçilebilir, bu yalnız öneri */
-function nextBeyer() {
-  return beyerOrder().find((it) => !progress.isDone(beyerKey(it.level, it.group), it.no)) || null;
+function nextBeyer(after = null) {
+  const order = beyerOrder();
+  const undone = (it) => !progress.isDone(beyerKey(it.level, it.group), it.no);
+  if (after) {
+    // az önce çalınanın ardından gelen ilk bitmemiş alıştırma (öğrenci istediği yerden ilerler)
+    const i = order.findIndex((it) => it.level === after.level && it.group === after.group && it.no === after.no);
+    const nx = order.slice(i + 1).find(undone);
+    if (nx) return nx;
+  }
+  return order.find(undone) || null;
 }
 
 // ── Beyer sayfaları: bölüm haritası (#beyer) ve bölüm sayfası (#beyer/3) ──
@@ -651,6 +660,16 @@ function renderBeyerLevel(list, lv) {
   list.appendChild(nav);
 }
 
+// Ustalar (Mozart ve Beethoven) şov ekranında konuşur
+const mentor = new Mentor(document.getElementById('show-container'));
+let loopsThis = 0;          // bu alıştırmadaki tekrar sayısı
+let playSec = 0;            // kesintisiz çalışma süresi (anı zamanlaması)
+setInterval(() => {
+  if (!player.playing) return;
+  playSec++;
+  if (playSec === 30 || (playSec > 30 && (playSec - 30) % 90 === 0)) mentor.anecdote();
+}, 1000);
+
 // Eşlik (öğretmen partisi) aç/kapa — seçim bu tarayıcıda hatırlanır
 const accompBtn = cb('cb-accomp');
 function setAccomp(on) {
@@ -678,6 +697,8 @@ function startBeyer(it) {
   goTab('show');
   showBanner({ title: song.title, hint: song.course.hint });
   accompBtn.classList.toggle('hidden', !song.notes.some((s) => s.a));
+  loopsThis = 0; playSec = 0;
+  mentor.start();
 }
 
 for (const b of document.querySelectorAll('.course-switch [data-course]')) {
@@ -732,6 +753,8 @@ function startIntro(i) {
 
 function startLevel(item) {
   courseItem = item;
+  loopsThis = 0; playSec = 0;
+  mentor.start();
   show.showKeys([]);
   const song = item.final ? finalSong(item.final) : levelSong(item.section, item.level);
   stopAll();
@@ -776,8 +799,14 @@ cb('cb-rate').addEventListener('click', (e) => {
   const s = bz ? beyerKey(bz.level, bz.group) : courseItem.final ? 'F' : courseItem.section;
   const l = bz ? bz.no : courseItem.final ? courseItem.final : courseItem.level;
   const before = progress.rank().index;
+  const lvBefore = bz ? levelCount(BEYER_LEVELS.find((x) => x.id === bz.level)) : null;
   const gained = bz ? progress.complete(s, l, stars, BEYER_POINTS) : progress.complete(s, l, stars);
   const r = progress.rank();
+  // Ustaların tebriği: bölüm bittiyse kutlama, değilse yıldıza göre
+  const lv = bz && BEYER_LEVELS.find((x) => x.id === bz.level);
+  const lvAfter = lv ? levelCount(lv) : null;
+  if (lv && lvAfter[0] === lvAfter[1] && lvBefore[0] < lvBefore[1]) mentor.levelDone(lv.title);
+  else mentor.complete(stars, r.index > before ? r.title : null);
   const promo = r.index > before ? ` · yeni unvan: <b>${r.title}</b>` : (r.next ? ` · ${r.next.title} unvanına ${fmtPts(r.toNext)}` : '');
   toast(`${'★'.repeat(stars)} &nbsp; <b>+${gained}</b> puan${promo}`);
   continueCourse();
@@ -789,7 +818,7 @@ cb('cb-course').addEventListener('click', () => {
 /** Sıradaki seviyeye geç (yoksa kurs ekranına dön) */
 function continueCourse() {
   if (courseItem ? courseItem.beyer : courseView === 'beyer') {
-    const nb = nextBeyer();
+    const nb = nextBeyer(courseItem && courseItem.beyer);
     if (!nb) { banner.classList.add('hidden'); goTab('course'); return; }
     startBeyer(nb);
     return;
@@ -814,6 +843,7 @@ setInterval(() => {
   if (practiceAcc >= 10) { progress.practice(practiceAcc); practiceAcc = 0; }
 }, 1000);
 player.onLoop = () => {
+  mentor.loop(++loopsThis);
   if (!courseItem || courseItem.intro !== undefined) return;
   progress.practice(practiceAcc, 1);
   practiceAcc = 0;

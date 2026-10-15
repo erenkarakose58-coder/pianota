@@ -1,0 +1,62 @@
+/* ── Ustalar: silüet madalyonu ve konuşma balonu (şov ekranı, sağ üst) ── */
+.mentor {
+  position: absolute; top: 14px; right: 14px; z-index: 6;
+  display: flex; align-items: flex-start; gap: 10px; max-width: min(430px, 70%);
+  pointer-events: none;
+}
+.mentor.hidden { display: none; }
+.mentor > * { pointer-events: auto; }
+.mentor.enter { animation: mentor-in .45s cubic-bezier(.2, .8, .2, 1); }
+.mentor.leaving { animation: mentor-out .35s ease-in forwards; }
+@keyframes mentor-in { from { opacity: 0; transform: translateY(-8px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes mentor-out { to { opacity: 0; transform: translateY(-6px); } }
+
+/* Madalyon: krem kâğıt üstünde silüet, pirinç çerçeve */
+.mentor-cameo {
+  flex: none; width: 82px; height: 102px; padding: 6px 4px 0; border-radius: 50% / 46%;
+  background: radial-gradient(ellipse at 50% 40%, #f7ecd2, #e2cfa6 75%, #cbb385);
+  border: 2px solid #b8924a; box-shadow: 0 0 0 3px #2a1f18, 0 0 0 4px rgba(216, 180, 106, .55), 0 8px 18px rgba(0, 0, 0, .55);
+  cursor: pointer; overflow: hidden; display: grid; place-items: end center;
+}
+.mentor-cameo img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
+.mentor-cameo:hover { filter: brightness(1.06); }
+.mentor-cameo:focus-visible, .mentor-bubble button:focus-visible, .mentor-badge:focus-visible { outline: 2px solid #d8b46a; outline-offset: 3px; }
+
+/* Konuşma balonu: parşömen, kuyruğu madalyona doğru */
+.mentor-bubble {
+  position: relative; flex: 1; min-width: 0; margin-top: 8px;
+  padding: 12px 14px 9px; border-radius: 10px;
+  background: linear-gradient(180deg, #fbf3df, #efe0bd); color: #24170e;
+  border: 1px solid #b8924a; box-shadow: 0 10px 24px rgba(0, 0, 0, .5);
+}
+.mentor-bubble::after, .mentor-bubble::before {
+  content: ''; position: absolute; top: 22px; right: -10px; border: 10px solid transparent; border-right: 0;
+}
+.mentor-bubble::before { border-left-color: #b8924a; right: -11px; }
+.mentor-bubble::after { border-left-color: #efe0bd; }
+.mentor-text { margin: 0; font: italic 500 1rem/1.45 'Playfair Display', Georgia, serif; }
+.mentor-foot { display: flex; align-items: center; gap: 10px; margin-top: 7px; flex-wrap: wrap; }
+.mentor-name { font: 600 .78rem 'Inter', system-ui, sans-serif; letter-spacing: .04em; color: #7c2333; margin-right: auto; }
+.mentor-bubble button {
+  font: 600 .74rem 'Inter', system-ui, sans-serif; color: #5a4632; background: none; border: 0; padding: 2px 0; cursor: pointer;
+}
+.mentor-bubble button:hover { color: #7c2333; text-decoration: underline; }
+.mentor-more.hidden { display: none; }
+
+/* Susturulunca köşede küçük madalyon */
+.mentor-badge {
+  position: absolute; top: 12px; right: 12px; z-index: 6; width: 34px; height: 42px; padding: 3px 2px 0;
+  border-radius: 50% / 46%; background: #e2cfa6; border: 1px solid #b8924a; opacity: .55; cursor: pointer; overflow: hidden;
+}
+.mentor-badge:hover { opacity: 1; }
+.mentor-badge img { width: 100%; height: 100%; object-fit: contain; object-position: bottom; }
+.mentor-badge.hidden { display: none; }
+
+/* Dar ekranda şov alanı kısa: balon ekranın altında kısa süre görünen bir şerit olur */
+@media (max-width: 700px) {
+  .mentor { position: fixed; top: auto; bottom: 10px; left: 10px; right: 10px; max-width: none; z-index: 60; align-items: center; }
+  .mentor-bubble { margin-top: 0; padding: 9px 11px 7px; }
+  .mentor-cameo { width: 52px; height: 64px; }
+  .mentor-text { font-size: .86rem; }
+}
+@media (prefers-reduced-motion: reduce) { .mentor.enter, .mentor.leaving { animation: none; } }
