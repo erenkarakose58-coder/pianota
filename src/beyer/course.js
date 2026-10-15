@@ -9,6 +9,7 @@ import { toSteps } from './notation.js';
 import { RIGHT, LEFT, BOTH } from './stufe1.js';
 import { NO1 } from './no1.js';
 import { NO2 } from './no2.js';
+import { NO3_11 } from './no3_11.js';
 
 const BPM = 80;
 
@@ -38,8 +39,12 @@ export const BEYER_LEVELS = [
       { key: 'N', title: 'Tema ve çeşitlemeler', list: NO2, name: (ex) => (ex.label === 'Tema' ? 'No. 2 · Tema' : `No. 2 · Çeşitleme ${ex.label}`),
         hint: 'Sol el, Sol anahtarında: Sol–La–Si (3-2-1, başparmak Si4). 6. çeşitlemeden itibaren Sol–Re beş parmak (başparmak Re5). Eşliği uygulama çalıyor.' },
     ] },
-  { id: 4, stage: 1, title: 'İlk düetler: iki el birlikte', pages: '19–23', range: 'No. 3–11',
-    goal: 'İki el ilk kez birlikte çalar (dört elli parçalar). "Çocuk şarkısı" (No. 10) ve "Guguk kuşu" (No. 11) bu bölümde.' },
+  { id: 4, stage: 1, title: 'İlk düetler: iki el birlikte', pages: '18–23', range: 'No. 3–11', bpm: 96,
+    goal: 'İki el ilk kez birlikte çalar (dört elli parçalar). "Çocuk şarkısı" (No. 10) ve "Guguk kuşu" (No. 11) bu bölümde.',
+    groups: [
+      { key: 'D', title: 'Düetler (öğrenci: Prima)', list: NO3_11, name: (ex) => ex.name || `No. ${ex.label}`,
+        hint: 'İki el birlikte: sağ el Do5–Sol5, sol el Do4–Sol4 (kitapta ikisi de Sol anahtarında). Her tuşa elin pozisyonundaki parmakla bas. Eşliği (Seconda) uygulama çalıyor.' },
+    ] },
   { id: 5, stage: 1, title: 'İki el, Do–Sol bölgesinde', pages: '24–30', range: 'No. 12–31',
     goal: 'İki elli küçük parçalar; iki el de Sol anahtarında, beş parmak bölgesinde. Vücut, kol ve el duruşu; düzgün tempo.' },
   { id: 6, stage: 1, title: 'Notaları genişletmek ve sekizlikler', pages: '31–39', range: 'No. 32–49',
@@ -75,7 +80,7 @@ export function beyerSong(levelId, groupKey, no) {
     level: 'kurs',
     title: `Beyer · ${g.name ? g.name(ex) : `${g.title} ${no}`}`,
     desc: g.hint,
-    bpm: lv.bpm || BPM,
+    bpm: ex.bpm || lv.bpm || BPM,
     beatsPerMeasure: ex.meter,
     notes: toSteps(ex, label),
     course: { beyer: { level: levelId, group: groupKey, no }, speed: 0.75, hint: g.hint },

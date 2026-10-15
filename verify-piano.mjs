@@ -374,10 +374,20 @@ console.log('\n── 8. Beyer Op. 101 ──');
   check(per(1) === 72, '1. seviye: 72 parmak vuruşu alıştırması (sağ, sol, iki el × 24)', String(per(1)));
   check(per(2) === 13, '2. seviye: No. 1 tema + 12 çeşitleme', String(per(2)));
   check(per(3) === 9, '3. seviye: No. 2 tema + 8 çeşitleme', String(per(3)));
-  const withAcc = order.filter((x) => x.level === 2 || x.level === 3).every((x) => BC.beyerSong(x.level, x.group, x.no).notes.some((st) => st.a));
-  check(withAcc, 'No. 1 ve No. 2: her parçada öğretmen eşliği var');
+  check(per(4) === 9, '4. seviye: No. 3–11 düetler', String(per(4)));
+  const withAcc = order.filter((x) => x.level >= 2 && x.level <= 4).every((x) => BC.beyerSong(x.level, x.group, x.no).notes.some((st) => st.a));
+  check(withAcc, 'No. 1–11: her parçada öğretmen eşliği var');
   check(errs === 0, 'her alıştırma okunuyor ve her ölçü tam', firstErr || 'tümü');
   check(noFinger === 0 && outOfPos === 0, 'her basışın parmağı var (1–5)', `${noFinger} eksik, ${outOfPos} aralık dışı`);
+  // Tekrarlar açıldıktan sonra sağ el, sol el ve eşlik aynı uzunlukta olmalı (yoksa kayarlar)
+  const { parseVoice } = await import('./src/beyer/notation.js');
+  let drift = 0, driftAt = '';
+  for (const lv of BC.BEYER_LEVELS) for (const g of lv.groups || []) g.list.forEach((ex, i) => {
+    const lens = [ex.r, ex.l, ...[].concat(ex.a || [])].filter(Boolean)
+      .map((src) => { const ev = parseVoice(src, ex.meter, 'x'); return ev.length ? ev.at(-1).t + ev.at(-1).d : 0; });
+    if (new Set(lens).size > 1) { drift++; driftAt ||= `${lv.id}${g.key} ${ex.label || i + 1}: ${lens.join('/')}`; }
+  });
+  check(drift === 0, 'her parçada eller ve eşlik aynı uzunlukta (tekrarlar dahil)', driftAt || 'tümü');
   const s1 = BC.beyerSong(1, 'R', 1);
   check(s1.notes[0].r[0] === 72 && s1.notes.reduce((a, x) => a + x.d, 0) === 12, 'Sağ el 1: Do5 ile başlar, tekrarla 12 vuruş');
 }

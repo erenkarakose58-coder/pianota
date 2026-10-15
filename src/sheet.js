@@ -41,8 +41,12 @@ function layoutSong(song) {
   for (const step of song.notes) {
     const ev = resolveNote(step);
     if (ev) {
-      if (ev.right.length) groups.push({ beat, hand: 'R', midis: ev.right, dur: ev.holdR });
-      if (ev.left.length) groups.push({ beat, hand: 'L', midis: ev.left, dur: ev.holdL });
+      // Porte el'e göre değil perdeye göre: orta Do ve üstünde çalan sol el Sol anahtarına
+      // yazılır (Beyer'de sol el ezgileri böyle), çok pes çalan sağ el Fa anahtarına
+      const staff = (hand, midis) => (hand === 'L' && Math.min(...midis) >= 60 ? 'R'
+        : hand === 'R' && Math.max(...midis) < 55 ? 'L' : hand);
+      if (ev.right.length) groups.push({ beat, hand: 'R', staff: staff('R', ev.right), midis: ev.right, dur: ev.holdR });
+      if (ev.left.length) groups.push({ beat, hand: 'L', staff: staff('L', ev.left), midis: ev.left, dur: ev.holdL });
     }
     beat += step.d;
   }
@@ -131,8 +135,8 @@ export class SheetMusic {
       const sys = Math.floor(m / MEASURES_PER_SYSTEM);
       const k = m % MEASURES_PER_SYSTEM;
       const y0 = TOP_PAD + sys * SYSTEM_H + 14;
-      const top = grp.hand === 'R' ? y0 : y0 + STAFF_SPACING;
-      const topStep = grp.hand === 'R' ? STEP_F5 : STEP_A3;
+      const top = grp.staff === 'R' ? y0 : y0 + STAFF_SPACING;
+      const topStep = grp.staff === 'R' ? STEP_F5 : STEP_A3;
       const inBar = grp.beat - m * L.per;
       const x = LEFT + 18 + k * mWidth + 10 + (inBar / L.per) * (mWidth - 18);
       const els = this._drawGroup(svg, grp, x, top, topStep);
