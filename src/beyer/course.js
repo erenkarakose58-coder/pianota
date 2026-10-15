@@ -10,6 +10,7 @@ import { RIGHT, LEFT, BOTH } from './stufe1.js';
 import { NO1 } from './no1.js';
 import { NO2 } from './no2.js';
 import { NO3_11 } from './no3_11.js';
+import { NO12_31 } from './no12_31.js';
 
 const BPM = 80;
 
@@ -45,8 +46,12 @@ export const BEYER_LEVELS = [
       { key: 'D', title: 'Düetler (öğrenci: Prima)', list: NO3_11, name: (ex) => ex.name || `No. ${ex.label}`,
         hint: 'İki el birlikte: sağ el Do5–Sol5, sol el Do4–Sol4 (kitapta ikisi de Sol anahtarında). Her tuşa elin pozisyonundaki parmakla bas. Eşliği (Seconda) uygulama çalıyor.' },
     ] },
-  { id: 5, stage: 1, title: 'İki el, Do–Sol bölgesinde', pages: '24–30', range: 'No. 12–31',
-    goal: 'İki elli küçük parçalar; iki el de Sol anahtarında, beş parmak bölgesinde. Vücut, kol ve el duruşu; düzgün tempo.' },
+  { id: 5, stage: 1, title: 'İki el, Do–Sol bölgesinde', pages: '24–29', range: 'No. 12–31', bpm: 96,
+    goal: 'İki elli küçük parçalar; iki el de Sol anahtarında, beş parmak bölgesinde. Vücut, kol ve el duruşu; düzgün tempo. No. 29’da bağ: bağlı nota yeniden basılmaz.',
+    groups: [
+      { key: 'P', title: 'İki elli parçalar', list: NO12_31, name: (ex) => ex.name || `No. ${ex.label}`,
+        hint: 'Kitap: "İyi bir vücut, kol, el ve parmak duruşu ile iyi bir vuruş ve sıkı tempo, iyi çalmanın temelidir." Sağ el Do5–Sol5, sol el Do4–Sol4.' },
+    ] },
   { id: 6, stage: 1, title: 'Notaları genişletmek ve sekizlikler', pages: '31–39', range: 'No. 32–49',
     goal: 'Daha yüksek ve daha pes notalar, ek çizgiler; nota değerleri sekizliğe kadar; sekizlikli alıştırmalar.' },
   { id: 7, stage: 1, title: 'Fa anahtarı (bas)', pages: '40–47', range: 'No. 50–64',

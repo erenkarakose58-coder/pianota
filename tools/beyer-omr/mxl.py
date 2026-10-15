@@ -51,12 +51,13 @@ def main(path):
                 if n.find('grace') is not None: continue
                 if n.find('chord') is not None and last is not None:
                     last[0].append(pitch_str(n)); continue
-                tok = [[] if n.find('rest') is not None else [pitch_str(n)], beats, n.find('rest') is not None]
+                tok = [[] if n.find('rest') is not None else [pitch_str(n)], beats, n.find('rest') is not None,
+                       any(t.get('type') == 'start' for t in n.findall('tie'))]
                 voices.setdefault(key, []).append(tok)
                 last = tok
             parts = []
             for (st, vo), toks in sorted(voices.items()):
-                s = ' '.join(('r' if t[2] else '+'.join(t[0])) + dur_code(t[1]) for t in toks)
+                s = ' '.join(('r' if t[2] else '+'.join(t[0])) + dur_code(t[1]) + ('~' if t[3] else '') for t in toks)
                 tot = sum(t[1] for t in toks)
                 parts.append(f'p{st}v{vo}({tot}): {s}')
             rep = ''.join(f'{b.find("repeat").get("direction")}' for b in meas.findall('barline') if b.find('repeat') is not None)

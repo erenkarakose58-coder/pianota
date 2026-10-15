@@ -4,6 +4,7 @@
 //   c4+e4+g4h  akor (aynı anda)
 //   rq         sus
 //   c5q-3      parmak elle verilir (verilmezse başparmak notasından hesaplanır)
+//   g5w~ g5q   bağ: aynı perdedeki sonraki notaya bağlanır, yeniden basılmaz (süreler toplanır)
 //   |          ölçü çizgisi (yalnız denetim: her ölçü `meter` vuruş olmalı)
 //   |: ... :|  tekrar (kitaptaki gibi iki kez çalınır)
 // Sağ ve sol el ayrı yazılır, sonra uygulamanın adım biçimine ({r,l,d,hr,hl,fr,fl}) birleştirilir.
@@ -13,7 +14,7 @@
 const LETTERS = 'cdefgab';
 const SEMI = [0, 2, 4, 5, 7, 9, 11];
 const DUR = { w: 4, h: 2, q: 1, e: 0.5, s: 0.25 };
-const TOKEN = /^((?:[a-g][#b]*\d\+?)+|r)([whqes])(\.?)(?:-(\d+))?$/;
+const TOKEN = /^((?:[a-g][#b]*\d\+?)+|r)([whqes])(\.?)(?:-(\d+))?(~?)$/;
 
 /** 'c5' → { midi: 72, white: beyaz tuş sırası (perde harfi + oktav, arızasız) } */
 export function parsePitch(p) {
@@ -54,7 +55,10 @@ export function parseVoice(src, meter = 4, label = '') {
     const d = DUR[m[2]] * (m[3] ? 1.5 : 1);
     const notes = m[1] === 'r' ? [] : m[1].split('+').map(parsePitch);
     const finger = m[4] ? [...m[4]].map(Number) : null;
-    out.push({ t, d, notes, finger });
+    const prev = out[out.length - 1];
+    const same = prev && prev.tie && prev.notes.length === notes.length && prev.notes.every((n, i) => n.midi === notes[i].midi);
+    if (same) { prev.d += d; prev.tie = !!m[5]; }          // bağlı nota: önceki uzar, yeniden basılmaz
+    else out.push({ t, d, notes, finger, tie: !!m[5] });
     t += d; bar += d;
   }
   checkBar(true);
