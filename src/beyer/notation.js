@@ -5,6 +5,7 @@
 //   rq         sus
 //   c5q-3      parmak elle verilir (verilmezse başparmak notasından hesaplanır)
 //   g5w~ g5q   bağ: aynı perdedeki sonraki notaya bağlanır, yeniden basılmaz (süreler toplanır)
+//   @d5        el pozisyonu değişir: bundan sonra başparmak Re5'te (parmaklar buna göre hesaplanır)
 //   |          ölçü çizgisi (yalnız denetim: her ölçü `meter` vuruş olmalı)
 //   |: ... :|  tekrar (kitaptaki gibi iki kez çalınır)
 // Sağ ve sol el ayrı yazılır, sonra uygulamanın adım biçimine ({r,l,d,hr,hl,fr,fl}) birleştirilir.
@@ -41,6 +42,7 @@ export function parseVoice(src, meter = 4, label = '') {
   };
   for (const tk of toks) {
     if (tk === '|') { checkBar(); continue; }
+    if (tk[0] === '@') { parsePitch(tk.slice(1)); out.push({ t, d: 0, notes: [], thumb: tk.slice(1) }); continue; }
     if (tk === '|:') { checkBar(); repStart = out.length; repT = t; continue; }
     if (tk === ':|') {
       checkBar();
@@ -55,7 +57,7 @@ export function parseVoice(src, meter = 4, label = '') {
     const d = DUR[m[2]] * (m[3] ? 1.5 : 1);
     const notes = m[1] === 'r' ? [] : m[1].split('+').map(parsePitch);
     const finger = m[4] ? [...m[4]].map(Number) : null;
-    const prev = out[out.length - 1];
+    const prev = [...out].reverse().find((e) => !e.thumb);
     const same = prev && prev.tie && prev.notes.length === notes.length && prev.notes.every((n, i) => n.midi === notes[i].midi);
     if (same) { prev.d += d; prev.tie = !!m[5]; }          // bağlı nota: önceki uzar, yeniden basılmaz
     else out.push({ t, d, notes, finger, tie: !!m[5] });
@@ -81,8 +83,9 @@ export function toSteps(ex, label = '') {
     const src = hand === 'R' ? ex.r : ex.l;
     if (!src) continue;
     const thumb = hand === 'R' ? ex.thumbR : ex.thumbL;
-    const tw = thumb ? parsePitch(thumb).white : null;
+    let tw = thumb ? parsePitch(thumb).white : null;
     for (const ev of parseVoice(src, ex.meter, `${label} ${hand}`)) {
+      if (ev.thumb) { tw = parsePitch(ev.thumb).white; continue; }
       if (!ev.notes.length) { voices.push({ hand, t: ev.t, d: ev.d, rest: true }); continue; }
       const fingers = ev.finger && ev.finger.length === ev.notes.length ? ev.finger
         : tw != null ? ev.notes.map((n) => fingerFrom(n.white, tw, hand)) : null;

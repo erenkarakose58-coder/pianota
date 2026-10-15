@@ -11,6 +11,7 @@ import { NO1 } from './no1.js';
 import { NO2 } from './no2.js';
 import { NO3_11 } from './no3_11.js';
 import { NO12_31 } from './no12_31.js';
+import { NO32_49 } from './no32_49.js';
 
 const BPM = 80;
 
@@ -52,8 +53,12 @@ export const BEYER_LEVELS = [
       { key: 'P', title: 'İki elli parçalar', list: NO12_31, name: (ex) => ex.name || `No. ${ex.label}`,
         hint: 'Kitap: "İyi bir vücut, kol, el ve parmak duruşu ile iyi bir vuruş ve sıkı tempo, iyi çalmanın temelidir." Sağ el Do5–Sol5, sol el Do4–Sol4.' },
     ] },
-  { id: 6, stage: 1, title: 'Notaları genişletmek ve sekizlikler', pages: '31–39', range: 'No. 32–49',
-    goal: 'Daha yüksek ve daha pes notalar, ek çizgiler; nota değerleri sekizliğe kadar; sekizlikli alıştırmalar.' },
+  { id: 6, stage: 1, title: 'Notaları genişletmek ve sekizlikler', pages: '30–39', range: 'No. 32–49', bpm: 96,
+    goal: 'Yeni el pozisyonları: Sol–Re (sağ elde), Sol–Re ve Si–Re (sol elde); daha yüksek ve daha pes notalar, ek çizgiler; sonra sekizlikler.',
+    groups: [
+      { key: 'P', title: 'Parçalar', list: NO32_49, name: (ex) => ex.name || `No. ${ex.label}`,
+        hint: 'El pozisyonu değişti: parmak numaraları yeni pozisyona göre. 32–34’te öğretmen eşliği var; sonra iki elli parçalar.' },
+    ] },
   { id: 7, stage: 1, title: 'Fa anahtarı (bas)', pages: '40–47', range: 'No. 50–64',
     goal: 'Bas anahtarındaki notalar ve iki anahtarın karşılaştırılması; sekizlikli düetler: "Çocuk şarkısı" (No. 63), "Oh! Susanna" (No. 64). Birinci kademenin sonu.' },
   { id: 8, stage: 2, title: 'Gamlar, çift sesler, üçlemeler', pages: '48–60', range: 'No. 65–85',
