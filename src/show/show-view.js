@@ -34,7 +34,7 @@ export const SHOW_COLORS = {
   flash: new THREE.Color('#f2f5fa'),
   keyLit: new THREE.Color('#d6dde8'),
   dust: new THREE.Color('#e2e8f0'),
-  bg: new THREE.Color('#1b2230'),   // simsiyah yerine gece mavisi: ekran daha aydınlık, gümüş çubuklar yine net
+  bg: new THREE.Color('#221e1b'),   // sıcak abanoz (arayüzle aynı aile); simsiyahtan aydınlık, gümüş çubuklar net
 };
 
 const LINE_Z = -SPEC.whiteLen - 0.002;   // klavyenin arka kenarı
@@ -89,11 +89,11 @@ export class ShowView {
     const w = this.container.clientWidth || 960, h = this.container.clientHeight || 540;
 
     this.scene = new THREE.Scene();
-    // Fon: yukarıdan aşağı açılan gece mavisi (simsiyah yorucuydu); tuşların arkası biraz daha açık
+    // Fon: sıcak abanoz geçişi (simsiyah yorucuydu); tuşların arkası biraz daha açık
     this.scene.background = (() => {
       const c = document.createElement('canvas'); c.width = 2; c.height = 256;
       const g = c.getContext('2d').createLinearGradient(0, 0, 0, 256);
-      g.addColorStop(0, '#273042'); g.addColorStop(0.6, '#1d2433'); g.addColorStop(1, '#2a3245');
+      g.addColorStop(0, '#2c2723'); g.addColorStop(0.6, '#221e1b'); g.addColorStop(1, '#2e2925');
       const ctx = c.getContext('2d'); ctx.fillStyle = g; ctx.fillRect(0, 0, 2, 256);
       const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
     })();
@@ -191,7 +191,7 @@ export class ShowView {
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    parent.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x3a4458 })));
+    parent.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x423a34 })));
   }
 
   _resize() {

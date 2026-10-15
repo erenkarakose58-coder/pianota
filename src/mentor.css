@@ -1,4 +1,4 @@
-/* ── Ustalar: silüet madalyonu (hep görünür) ve konuşma balonu (şov ekranı, sağ üst) — modern tema ── */
+/* ── Ustalar: silüet madalyonu (hep görünür) ve konuşma balonu (şov ekranı, sağ üst) — abanoz & fildişi ── */
 .mentor {
   position: absolute; top: 14px; right: 14px; z-index: 6;
   display: flex; align-items: flex-start; gap: 12px; max-width: min(480px, 74%);
@@ -9,8 +9,8 @@
 /* Madalyon: açık zemin üstünde silüet, ince yeşil halka; tıklanır */
 .mentor-cameo {
   position: relative; flex: none; width: 80px; height: 80px; padding: 8px 6px 0; border-radius: 50%;
-  background: #f1f5f9; overflow: hidden;
-  border: 2px solid var(--accent); box-shadow: 0 0 0 4px rgba(14, 17, 22, .6), 0 8px 18px rgba(0, 0, 0, .45);
+  background: #efe9df; overflow: hidden;
+  border: 2px solid var(--accent); box-shadow: 0 8px 18px rgba(0, 0, 0, .45);
   cursor: pointer; display: grid; place-items: end center; transition: transform .15s;
 }
 .mentor-cameo img { width: 100%; height: 100%; object-fit: contain; object-position: center bottom; }
@@ -19,7 +19,7 @@
 /* "Konuşmak istiyorum" işareti: madalyonun köşesinde küçük balon */
 .mentor-dot {
   position: absolute; top: -4px; left: -6px; min-width: 24px; height: 22px; padding: 0 5px; border-radius: 11px;
-  display: grid; place-items: center; font: 700 .9rem/1 'Inter', system-ui, sans-serif; letter-spacing: 1px;
+  display: grid; place-items: center; font: 700 .9rem/1 var(--f-text); letter-spacing: 1px;
   color: var(--accent-ink); background: var(--accent); border: 2px solid var(--bg); box-shadow: 0 2px 6px rgba(0, 0, 0, .4);
 }
 .mentor-cameo[aria-expanded="true"] .mentor-dot { display: none; }
@@ -31,8 +31,8 @@
 .mentor-bubble {
   position: relative; flex: 1; min-width: 0; margin-top: 6px;
   padding: 14px 18px 10px 16px; border-radius: 12px;
-  background: #ffffff; color: #0f172a;
-  border: 1px solid #e2e8f0; box-shadow: 0 12px 32px rgba(0, 0, 0, .45);
+  background: #f3eee6; color: #1b1816;
+  border: 0; border-radius: 6px; box-shadow: 0 14px 34px rgba(0, 0, 0, .5);
 }
 .mentor-bubble[hidden] { display: none; }
 .mentor-bubble.enter { animation: mentor-in .4s cubic-bezier(.2, .8, .2, 1); }
@@ -42,20 +42,20 @@
 .mentor-bubble::before, .mentor-bubble::after {
   content: ''; position: absolute; top: 26px; border: 11px solid transparent; border-right: 0;
 }
-.mentor-bubble::before { right: -12px; border-left-color: #e2e8f0; }
-.mentor-bubble::after { right: -10px; border-left-color: #ffffff; }
-.mentor-text { margin: 0; padding-right: 14px; font: 500 1.08rem/1.55 'Inter', system-ui, sans-serif; }
+.mentor-bubble::before { display: none; }
+.mentor-bubble::after { right: -10px; border-left-color: #f3eee6; }
+.mentor-text { margin: 0; padding-right: 14px; font: 500 1.08rem/1.55 var(--f-text); }
 .mentor-close {
   position: absolute; top: 4px; right: 6px; width: 26px; height: 26px; border-radius: 50%;
-  font: 400 1.25rem/1 'Inter', system-ui, sans-serif; color: #64748b; background: none; border: 0; cursor: pointer;
+  font: 400 1.25rem/1 var(--f-text); color: #7a6f62; background: none; border: 0; cursor: pointer;
 }
-.mentor-close:hover { background: #f1f5f9; color: #0f172a; }
+.mentor-close:hover { background: #e6dfd3; color: #1b1816; }
 .mentor-foot { display: flex; align-items: center; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
-.mentor-name { font: 700 .82rem 'Inter', system-ui, sans-serif; color: #059669; margin-right: auto; }
+.mentor-name { font: 700 .95rem var(--f-display); color: #b23a26; margin-right: auto; letter-spacing: -.01em; }
 .mentor-foot button {
-  font: 600 .8rem 'Inter', system-ui, sans-serif; color: #475569; background: none; border: 0; padding: 3px 0; cursor: pointer;
+  font: 600 .8rem var(--f-text); color: #5c534a; background: none; border: 0; padding: 3px 0; cursor: pointer;
 }
-.mentor-foot button:hover { color: #059669; text-decoration: underline; }
+.mentor-foot button:hover { color: #b23a26; text-decoration: underline; }
 .mentor-more[hidden] { display: none; }
 
 /* Dar ekranda şov alanı kısa: madalyon küçük kalır, balon ekranın altında şerit olur */

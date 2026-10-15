@@ -1,34 +1,37 @@
-/* ── Pianota — genel stil: modern koyu tema ───────────────────────────────
-   Sade arduvaz yüzeyler, tek vurgu rengi (nane yeşili: ilerleme, eylem, sağ el),
-   mavi (sol el), kehribar yalnız yıldızlar için. Yazı: Inter. */
+/* ── Pianota — genel stil: abanoz & fildişi ─────────────────────────────
+   Sıcak abanoz zemin, fildişi yazı, tek vurgu keçe kırmızısı (eylem, sıradaki, sağ el);
+   sol el çelik mavisi, yıldız pirinç. Başlık Bricolage Grotesque, metin Instrument Sans. */
 * { margin: 0; padding: 0; box-sizing: border-box; }
 
 :root {
-  --bg: #0e1116;
-  --panel: #161a21;       /* kart / panel */
-  --panel2: #1d222b;      /* kart içi yüzey, düğme */
-  --panel3: #262c37;      /* üstüne gelince */
-  --border: #2b313c;
-  --border2: #3a4250;
-  --text: #eef1f5;
-  --text2: #c4cbd6;
-  --muted: #9aa4b2;
-  --accent: #34d399;      /* vurgu: eylem, ilerleme, sıradaki */
-  --accent-hi: #6ee7b7;
-  --accent-ink: #052e1f;  /* vurgu zemin üstündeki yazı */
-  --accent-soft: rgba(52, 211, 153, .14);
-  --accent2: #34d399;
-  --note-right: #34d399;  /* sağ el */
-  --note-left: #60a5fa;   /* sol el */
-  --star: #fbbf24;
-  --radius: 14px;
-  --shadow: 0 1px 2px rgba(0, 0, 0, .3), 0 8px 24px rgba(0, 0, 0, .25);
+  /* Abanoz & fildişi: piyanonun kendi malzemeleri. Tek vurgu: tuşların altındaki keçenin kırmızısı */
+  --bg: #131110;          /* abanoz */
+  --panel: #1b1816;
+  --panel2: #24201d;
+  --panel3: #2f2a26;
+  --border: rgba(239, 233, 223, .10);
+  --border2: rgba(239, 233, 223, .2);
+  --text: #efe9df;        /* fildişi */
+  --text2: #cfc6b8;
+  --muted: #968c7f;
+  --accent: #d6452f;      /* keçe kırmızısı: eylem, sıradaki, ilerleme */
+  --accent-hi: #ec6a52;
+  --accent-ink: #fff6f0;
+  --accent-soft: rgba(214, 69, 47, .13);
+  --accent2: #d6452f;
+  --note-right: #d6452f;  /* sağ el */
+  --note-left: #8fb3c9;   /* sol el */
+  --star: #e3b24f;
+  --radius: 6px;
+  --shadow: 0 1px 0 rgba(0, 0, 0, .4);
+  --f-display: 'Bricolage Grotesque', 'Instrument Sans', system-ui, sans-serif;
+  --f-text: 'Instrument Sans', system-ui, sans-serif;
 }
 
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  font-family: var(--f-text);
   -webkit-font-smoothing: antialiased;
   min-height: 100vh;
   display: flex;
@@ -45,7 +48,7 @@ body {
   background: var(--panel);
   border-bottom: 2px solid var(--border);
 }
-.topbar h1 { font-size: 1.35rem; color: var(--text); font-weight: 800; letter-spacing: -.02em; display: flex; align-items: center; gap: 10px; }
+.topbar h1 { font: 700 1.5rem/1 var(--f-display); color: var(--text); letter-spacing: -.03em; display: flex; align-items: center; gap: 10px; }
 .brand-icon { width: 26px; height: 26px; color: var(--accent); }
 
 .tabs { display: flex; gap: 8px; }
@@ -60,7 +63,7 @@ body {
   transition: all 0.15s;
 }
 .tab:hover { color: var(--text); }
-.tab.active { background: var(--accent-soft); color: var(--accent-hi); font-weight: 600; border-color: transparent; }
+.tab.active { color: var(--text); font-weight: 600; }
 .tab:focus-visible, .icon-btn:focus-visible, .show-select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 main { flex: 1; padding: 18px 24px; display: flex; flex-direction: column; gap: 16px; }
@@ -104,14 +107,14 @@ main { flex: 1; padding: 18px 24px; display: flex; flex-direction: column; gap: 
 .keyboard-svg { width: 100%; min-width: 1100px; display: block; }
 .key { cursor: pointer; transition: fill 0.08s; }
 .key-white { fill: #f6f7f9; stroke: #3a4250; stroke-width: 1; }
-.key-white:hover { fill: #d1fae5; }
+.key-white:hover { fill: #f6dcd5; }
 .key-black { fill: #1c1612; stroke: #000; stroke-width: 1; }
 .key-black:hover { fill: #4a3a2b; }
 .key-label { fill: var(--muted); font-size: 11px; }
 .key.hl-right { fill: var(--accent2); }
 .key.hl-left { fill: var(--note-left); }
-.key-black.hl-right { fill: #059669; }
-.key-black.hl-left { fill: #2563eb; }
+.key-black.hl-right { fill: #a8321f; }
+.key-black.hl-left { fill: #5b8299; }
 
 
 /* ── Dersler ── */
@@ -221,7 +224,7 @@ main { flex: 1; padding: 18px 24px; display: flex; flex-direction: column; gap: 
 #three-container { width: 100%; height: 480px; border-radius: 8px; overflow: hidden; }
 .hint { color: var(--muted); font-size: 0.85rem; margin-top: 8px; }
 
-footer {
+footer.site-foot {
   padding: 10px 24px;
   color: var(--muted);
   font-size: 0.85rem;
@@ -241,36 +244,36 @@ footer {
   background: var(--panel); box-shadow: var(--shadow);
 }
 #show-container { flex: 1 1 auto; min-width: 0; max-width: calc(76vh * 16 / 9); aspect-ratio: 16 / 9; position: relative; align-self: center; }
-.show-stage { display: flex; gap: 0; align-items: stretch; justify-content: center; background: #273042; }
+.show-stage { display: flex; gap: 0; align-items: stretch; justify-content: center; background: #2c2723; }
 #sheet-panel {
   flex: 0 0 300px; max-height: calc(76vh); overflow-y: auto; overflow-x: hidden;
-  background: #f8fafc;
+  background: #f3eee6;
   border-right: 1px solid var(--border);
-  scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent;
+  scrollbar-width: thin; scrollbar-color: #c9bfae transparent;
 }
 #sheet-panel.hidden { display: none; }
 .sheet-svg { width: 100%; display: block; }
-.sheet-title { font: 700 14px 'Inter', system-ui, sans-serif; fill: #0f172a; letter-spacing: -.01em; }
-.sheet-sub { font: 500 9px 'Inter', system-ui, sans-serif; fill: #64748b; }
-.sheet-line { stroke: #475569; stroke-width: .7; }
-.sheet-bar { stroke: #1e293b; stroke-width: .9; }
+.sheet-title { font: 700 15px 'Bricolage Grotesque', system-ui, sans-serif; fill: #1b1816; letter-spacing: -.02em; }
+.sheet-sub { font: 500 9px 'Instrument Sans', system-ui, sans-serif; fill: #7a6f62; }
+.sheet-line { stroke: #5c534a; stroke-width: .7; }
+.sheet-bar { stroke: #1b1816; stroke-width: .9; }
 .sheet-bar.final { stroke-width: 2.4; }
-.sheet-brace { fill: none; stroke: #1e293b; stroke-width: 1.4; }
-.sheet-clef { font-size: 30px; fill: #0f172a; }
+.sheet-brace { fill: none; stroke: #1b1816; stroke-width: 1.4; }
+.sheet-clef { font-size: 30px; fill: #1b1816; }
 .sheet-clef.bass { font-size: 22px; }
-.sheet-mno { font: 500 7px 'Inter', system-ui, sans-serif; fill: #94a3b8; }
+.sheet-mno { font: 500 7px 'Instrument Sans', system-ui, sans-serif; fill: #9a8f80; }
 .sheet-measure { fill: transparent; transition: fill .2s; cursor: pointer; pointer-events: all; }
-.sheet-measure:hover { fill: rgba(52,211,153,.08); }
-.sheet-measure.current { fill: rgba(52,211,153,.16); }
-.sheet-head { fill: #0f172a; }
-.sheet-head.hollow { fill: #f8fafc; stroke: #0f172a; stroke-width: 1.2; }
-.sheet-stem, .sheet-flag { stroke: #0f172a; stroke-width: 1; fill: none; }
-.sheet-dot { fill: #0f172a; }
-.sheet-acc { font-size: 10px; fill: #0f172a; }
-.sheet-note.playing .sheet-head { fill: #059669; }
-.sheet-note.playing .sheet-head.hollow { fill: #d1fae5; stroke: #059669; }
-.sheet-note.playing .sheet-stem, .sheet-note.playing .sheet-flag { stroke: #059669; }
-.sheet-note.playing .sheet-acc, .sheet-note.playing .sheet-dot { fill: #059669; }
+.sheet-measure:hover { fill: rgba(214,69,47,.06); }
+.sheet-measure.current { fill: rgba(214,69,47,.11); }
+.sheet-head { fill: #1b1816; }
+.sheet-head.hollow { fill: #f3eee6; stroke: #1b1816; stroke-width: 1.2; }
+.sheet-stem, .sheet-flag { stroke: #1b1816; stroke-width: 1; fill: none; }
+.sheet-dot { fill: #1b1816; }
+.sheet-acc { font-size: 10px; fill: #1b1816; }
+.sheet-note.playing .sheet-head { fill: #c23b26; }
+.sheet-note.playing .sheet-head.hollow { fill: #f6dcd5; stroke: #c23b26; }
+.sheet-note.playing .sheet-stem, .sheet-note.playing .sheet-flag { stroke: #c23b26; }
+.sheet-note.playing .sheet-acc, .sheet-note.playing .sheet-dot { fill: #c23b26; }
 .icon-btn.active { border-color: var(--accent); }
 @media (max-width: 1100px) {
   .show-stage { flex-direction: column-reverse; }
@@ -308,7 +311,7 @@ footer {
 .show-progress:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
 .show-time { color: var(--muted); font-size: .85rem; font-variant-numeric: tabular-nums; min-width: 86px; text-align: center; }
 .speed-chips { display: flex; gap: 4px; }
-.chip { height: 32px; min-width: 44px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel2); color: var(--text2); font: 600 .8rem 'Inter', system-ui, sans-serif; cursor: pointer; }
+.chip { height: 32px; min-width: 44px; padding: 0 10px; border-radius: 4px; border: 1px solid var(--border2); background: transparent; color: var(--text2); font: 600 .8rem var(--f-text); cursor: pointer; }
 .chip:hover { color: var(--text); }
 .chip.active { color: var(--accent-ink); background: var(--accent); border-color: var(--accent); }
 .show-speed { color: var(--muted); font-size: .9rem; display: flex; align-items: center; gap: 8px; }
