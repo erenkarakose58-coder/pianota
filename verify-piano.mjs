@@ -376,7 +376,7 @@ console.log('\n── 8. Beyer Op. 101 ──');
   check(per(3) === 9, '3. seviye: No. 2 tema + 8 çeşitleme', String(per(3)));
   check(per(4) === 9, '4. seviye: No. 3–11 düetler', String(per(4)));
   check(per(5) === 20, '5. seviye: No. 12–31 iki elli parçalar', String(per(5)));
-  check(per(6) >= 9, '6. seviye: No. 32– parçalar', String(per(6)));
+  check(per(6) === 19, '6. seviye: No. 32–49 + sekizlik alıştırması', String(per(6)));
   const n29 = BC.beyerSong(5, 'P', 18).notes;
   check(n29.filter((s) => s.r).length < n29.filter((s) => s.r || s.l).length && n29.some((s) => s.hr > 4), 'No. 29: bağlı nota uzar, yeniden basılmaz');
   const withAcc = order.filter((x) => x.level >= 2 && x.level <= 4).every((x) => BC.beyerSong(x.level, x.group, x.no).notes.some((st) => st.a));
