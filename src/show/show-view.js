@@ -34,7 +34,7 @@ export const SHOW_COLORS = {
   flash: new THREE.Color('#f2f5fa'),
   keyLit: new THREE.Color('#d6dde8'),
   dust: new THREE.Color('#e2e8f0'),
-  bg: new THREE.Color('#000000'),
+  bg: new THREE.Color('#1b2230'),   // simsiyah yerine gece mavisi: ekran daha aydınlık, gümüş çubuklar yine net
 };
 
 const LINE_Z = -SPEC.whiteLen - 0.002;   // klavyenin arka kenarı
@@ -75,9 +75,9 @@ export class ShowView {
     // Düz: önden-üstten tek yumuşak ışık (ilk sürüm). Gerçekçi: tepeden-arkadan gölgeli
     // güçlü ana ışık + dolgu; tuşlar parlak beyaz, siyahlar derin kalsın (soluk durmasın)
     this.ambient.color.set(r ? 0xffffff : 0xd8d6ee);
-    this.ambient.intensity = r ? 0.42 : 0.55;
+    this.ambient.intensity = r ? 0.5 : 0.72;
     this.hemi.intensity = r ? 0.3 : 0;
-    this.keyLight.intensity = r ? 1.55 : 0.7;
+    this.keyLight.intensity = r ? 1.6 : 0.85;
     this.keyLight.castShadow = r;
     this.fillLight.intensity = r ? 0.35 : 0;
     this._frame();
@@ -89,7 +89,14 @@ export class ShowView {
     const w = this.container.clientWidth || 960, h = this.container.clientHeight || 540;
 
     this.scene = new THREE.Scene();
-    this.scene.background = SHOW_COLORS.bg;
+    // Fon: yukarıdan aşağı açılan gece mavisi (simsiyah yorucuydu); tuşların arkası biraz daha açık
+    this.scene.background = (() => {
+      const c = document.createElement('canvas'); c.width = 2; c.height = 256;
+      const g = c.getContext('2d').createLinearGradient(0, 0, 0, 256);
+      g.addColorStop(0, '#273042'); g.addColorStop(0.6, '#1d2433'); g.addColorStop(1, '#2a3245');
+      const ctx = c.getContext('2d'); ctx.fillStyle = g; ctx.fillRect(0, 0, 2, 256);
+      const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+    })();
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
@@ -184,7 +191,7 @@ export class ShowView {
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
-    parent.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x26232e })));
+    parent.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x3a4458 })));
   }
 
   _resize() {

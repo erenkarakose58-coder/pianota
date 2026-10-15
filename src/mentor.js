@@ -1,6 +1,7 @@
 // ── Ustalar: Mozart ve Beethoven konuşuyor ────────────────────────────────
 // Şov ekranının sağ üst köşesinde (en tiz tuşların üstü; kursta neredeyse hiç
-// kullanılmaz) iki ustadan biri belirir ve konuşma balonunda öğrenciye seslenir:
+// kullanılmaz) ustanın madalyonu hep durur; konuştuğunda yanında balon açılır,
+// bir süre sonra kapanır — madalyona tıklayınca son söz yeniden açılır:
 //   • alıştırma başlarken  → hazırlık ipucu
 //   • döngü tekrarlarında → cesaret ("dördüncü tekrar!")
 //   • "Tamamladım"da        → tebrik (yıldıza göre)
@@ -71,112 +72,134 @@ export class Mentor {
   /** @param {HTMLElement} host şov kabı (#show-container) */
   constructor(host) {
     this.host = host;
-    this.muted = false;
+    this.muted = false;                     // susturulunca kendiliğinden konuşmaz; madalyona tıklanınca yine anlatır
     try { this.muted = localStorage.getItem('mentorMuted') === '1'; } catch { /* depolama kapalı */ }
     this.lastWho = 'beethoven';
-    this.lastText = '';
+    this.last = null;                       // son söylenen {who, text, more} — kapansa da geri açılır
     this.deck = { mozart: [], beethoven: [] };   // anılar karıştırılmış sırayla, tekrar etmesin
     this.priorityUntil = 0;
+    this.curPriority = 0;
     this.timer = null;
     this.queued = null;
     this._build();
+    this._show('mozart');
   }
 
   _build() {
     const el = document.createElement('div');
-    el.className = 'mentor hidden';
-    el.setAttribute('role', 'status');
-    el.setAttribute('aria-live', 'polite');
+    el.className = 'mentor';
     el.innerHTML = `
-      <div class="mentor-bubble">
+      <div class="mentor-bubble" role="status" aria-live="polite" hidden>
+        <button type="button" class="mentor-close" aria-label="Balonu kapat">×</button>
         <p class="mentor-text"></p>
         <div class="mentor-foot">
           <span class="mentor-name"></span>
           <button type="button" class="mentor-more">Başka bir anı ›</button>
-          <button type="button" class="mentor-mute" title="Ustaları sustur">Sustur</button>
+          <button type="button" class="mentor-mute"></button>
         </div>
       </div>
-      <button type="button" class="mentor-cameo" aria-label="Ustadan bir anı dinle"><img alt="" /></button>`;
+      <button type="button" class="mentor-cameo" aria-expanded="false"><img alt="" /><span class="mentor-dot" aria-hidden="true">…</span></button>`;
     this.host.appendChild(el);
     this.el = el;
+    this.bubble = el.querySelector('.mentor-bubble');
     this.textEl = el.querySelector('.mentor-text');
     this.nameEl = el.querySelector('.mentor-name');
     this.imgEl = el.querySelector('.mentor-cameo img');
-    el.querySelector('.mentor-cameo').addEventListener('click', () => this.anecdote(true));
+    this.cameo = el.querySelector('.mentor-cameo');
+    this.muteBtn = el.querySelector('.mentor-mute');
+    // Madalyon: balon kapalıysa son sözü yeniden açar (yoksa bir anı anlatır), açıksa kapatır
+    this.cameo.addEventListener('click', () => {
+      if (!this.bubble.hidden) { this.hide(); return; }
+      if (this.last) this._open(this.last, 30);
+      else this.anecdote(true);
+    });
+    el.querySelector('.mentor-close').addEventListener('click', () => this.hide());
     el.querySelector('.mentor-more').addEventListener('click', () => this.anecdote(true));
-    el.querySelector('.mentor-mute').addEventListener('click', () => this.setMuted(true));
-    // susturulmuşken köşede küçük bir madalyon kalır: tıklayınca yeniden konuşur
-    this.badge = document.createElement('button');
-    this.badge.type = 'button';
-    this.badge.className = 'mentor-badge hidden';
-    this.badge.title = 'Ustalar susturuldu — yeniden konuşsunlar';
-    this.badge.innerHTML = '<img alt="" src="art/mozart-silhouette.png" />';
-    this.badge.setAttribute('aria-label', 'Ustaları yeniden konuştur');
-    this.badge.addEventListener('click', () => { this.setMuted(false); this.anecdote(true); });
-    this.host.appendChild(this.badge);
-    this.badge.classList.toggle('hidden', !this.muted);
+    this.muteBtn.addEventListener('click', () => this.setMuted(!this.muted));
+    this._muteLabel();
+  }
+
+  _muteLabel() {
+    this.muteBtn.textContent = this.muted ? 'Kendiliğinden konuşsun' : 'Kendiliğinden konuşmasın';
+    this.el.classList.toggle('muted', this.muted);
+    this.cameo.setAttribute('aria-label', 'Ustanın söylediklerini aç / kapat');
   }
 
   setMuted(m) {
     this.muted = m;
     try { localStorage.setItem('mentorMuted', m ? '1' : '0'); } catch { /* depolama kapalı */ }
-    this.badge.classList.toggle('hidden', !m);
-    if (m) this.hide();
+    this._muteLabel();
   }
 
-  /**
-   * Bir usta konuşsun.
-   * @param {{who?:'mozart'|'beethoven', text:string, sec?:number, priority?:number, more?:boolean}} o
-   */
-  say({ who, text, sec = 8, priority = 1, more = false, force = false }) {
-    if (this.muted && !force) return;
-    const now = performance.now();
-    if (now < this.priorityUntil && priority < this.curPriority) { this.queued = { who, text, sec, priority, more }; return; }
-    who ||= this.lastWho === 'mozart' ? 'beethoven' : 'mozart';
-    this.lastWho = who;
-    this.lastText = text;
-    const w = WHO[who];
+  _show(who) {
     this.el.dataset.who = who;
-    this.imgEl.src = w.img;
+    this.imgEl.src = WHO[who].img;
+    this.cameo.title = `${WHO[who].name} (${WHO[who].years}) — tıkla`;
+  }
+
+  /** Balonu aç ve `sec` saniye sonra kapat (kapanınca madalyon kalır, tıklayınca geri açılır) */
+  _open({ who, text, more }, sec) {
+    this._show(who);
     this.textEl.textContent = text;
-    this.nameEl.textContent = `— ${w.name}`;
-    this.el.querySelector('.mentor-more').classList.toggle('hidden', !more);
-    this.el.classList.remove('hidden', 'leaving');
-    // yeniden giriş animasyonu
-    this.el.classList.remove('enter'); void this.el.offsetWidth; this.el.classList.add('enter');
-    this.curPriority = priority;
-    this.priorityUntil = now + sec * 1000;
+    this.nameEl.textContent = `— ${WHO[who].name}`;
+    this.el.querySelector('.mentor-more').hidden = !more;
+    this.bubble.hidden = false;
+    this.el.classList.remove('unread');
+    this.cameo.setAttribute('aria-expanded', 'true');
+    this.bubble.classList.remove('enter'); void this.bubble.offsetWidth; this.bubble.classList.add('enter');
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.hide(), sec * 1000);
   }
 
+  /**
+   * Bir usta konuşsun.
+   * @param {{who?:'mozart'|'beethoven', text:string, sec?:number, priority?:number, more?:boolean, force?:boolean}} o
+   */
+  say({ who, text, sec = 12, priority = 1, more = false, force = false }) {
+    const now = performance.now();
+    if (now < this.priorityUntil && priority < this.curPriority) { this.queued = { who, text, sec, priority, more, force }; return; }
+    who ||= this.lastWho === 'mozart' ? 'beethoven' : 'mozart';
+    this.lastWho = who;
+    this.last = { who, text, more };
+    this.curPriority = priority;
+    this.priorityUntil = now + sec * 1000;
+    if (this.muted && !force) {
+      // susturulmuş: balon açılmaz; madalyonda "yeni söz var" işareti belirir
+      this._show(who);
+      this.el.classList.add('unread');
+      return;
+    }
+    this._open(this.last, sec);
+  }
+
   hide() {
     clearTimeout(this.timer);
-    if (this.el.classList.contains('hidden')) return;
-    this.el.classList.add('leaving');
+    this.cameo.setAttribute('aria-expanded', 'false');
+    if (this.bubble.hidden) return;
+    this.bubble.classList.add('leaving');
     this.timer = setTimeout(() => {
-      this.el.classList.add('hidden');
-      this.el.classList.remove('leaving');
+      this.bubble.hidden = true;
+      this.bubble.classList.remove('leaving');
       if (this.queued) { const q = this.queued; this.queued = null; this.say(q); }
-    }, 350);
+    }, 300);
   }
 
   /** Hayatından bir anı (karıştırılmış desteden, tekrarsız) */
   anecdote(force = false) {
     const who = this.lastWho === 'mozart' ? 'beethoven' : 'mozart';
     if (!this.deck[who].length) this.deck[who] = [...LIFE[who]].sort(() => Math.random() - 0.5);
-    this.say({ who, text: this.deck[who].pop(), sec: 14, priority: force ? 3 : 1, more: true, force });
+    this.say({ who, text: this.deck[who].pop(), sec: force ? 30 : 20, priority: force ? 3 : 1, more: true, force });
   }
 
   // ── Olaylar ──
-  start() { this.say({ text: pick(START, this.lastText), sec: 7, priority: 1 }); }
-  loop(n) { if (LOOP[n]) this.say({ text: pick(LOOP[n], this.lastText), sec: 7, priority: 1 }); }
+  start() { this.say({ text: pick(START, this.last?.text), sec: 12, priority: 1 }); }
+  loop(n) { if (LOOP[n]) this.say({ text: pick(LOOP[n], this.last?.text), sec: 12, priority: 1 }); }
   complete(stars, promo) {
     const who = stars >= 3 ? 'mozart' : stars === 1 ? 'beethoven' : undefined;
-    const text = promo ? `${pick(DONE[stars] || DONE[2])} Yeni unvanın: ${promo}!` : pick(DONE[stars] || DONE[2], this.lastText);
-    this.say({ who, text, sec: 9, priority: 4 });
+    const text = promo ? `${pick(DONE[stars] || DONE[2])} Yeni unvanın: ${promo}!` : pick(DONE[stars] || DONE[2], this.last?.text);
+    this.say({ who, text, sec: 14, priority: 4 });
   }
   levelDone(title) {
-    this.say({ who: 'mozart', text: `Bir bölümü bitirdin: “${title}”. Bunu kutlamak için sana bir menüet yazmak isterdim. Tebrikler!`, sec: 11, priority: 5 });
+    this.say({ who: 'mozart', text: `Bir bölümü bitirdin: “${title}”. Bunu kutlamak için sana bir menüet yazmak isterdim. Tebrikler!`, sec: 16, priority: 5 });
   }
 }
