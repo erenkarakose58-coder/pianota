@@ -8,7 +8,6 @@ import { SONGS, resolveNote } from './songs.js';
 import { ThreeView } from './three-view.js';
 import { ShowView } from './show/show-view.js';
 import { SheetMusic } from './sheet.js';
-import { scoreTileDataUrl } from './art-score.js';
 import { SECTIONS, LEVELS, FINAL_LEVELS, INTRO, CourseProgress, levelSong, finalSong, roman } from './course.js';
 import { BEYER_LEVELS, STAGE_TITLES, isReady, beyerKey, beyerSong, beyerOrder, beyerTotal } from './beyer/course.js';
 import { parsePitch } from './beyer/notation.js';
@@ -381,13 +380,11 @@ function renderLedger() {
   cb('course-pct').textContent = `%${Math.round(pct * 100)}`;
 }
 
-let scoreArtDone = false;
 const COURSE_HEAD = {
   beyer: ['Vorschule im Klavierspiel · Op. 101 · 1851', 'Beyer', 'Ferdinand Beyer — piyanoya ilk adımdan, kitabın sırasıyla seviye seviye'],
   passacaglia: ['Süit No. 7 · HWV 432 · Londra, 1720', 'Passacaglia', 'G. F. Händel — sıfırdan parçanın tamamına, bölüm bölüm'],
 };
 function renderCourse() {
-  if (!scoreArtDone) { document.getElementById('art-score').style.backgroundImage = scoreTileDataUrl(); scoreArtDone = true; }
   const [over, title, sub] = COURSE_HEAD[courseView];
   cb('folio-over').textContent = over; cb('folio-title').textContent = title; cb('folio-sub').textContent = sub;
   for (const b of document.querySelectorAll('.course-switch [data-course]')) b.setAttribute('aria-selected', String(b.dataset.course === courseView));
