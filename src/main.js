@@ -9,7 +9,8 @@ import { ThreeView } from './three-view.js';
 import { ShowView } from './show/show-view.js';
 import { SheetMusic } from './sheet.js';
 import { SECTIONS, LEVELS, FINAL_LEVELS, INTRO, CourseProgress, levelSong, finalSong, roman } from './course.js';
-import { BEYER_LEVELS, STAGE_TITLES, isReady, beyerKey, beyerSong, beyerOrder, beyerTotal } from './beyer/course.js';
+import { BEYER } from './beyer/course.js';
+import { PIECES } from './pieces/course.js';
 import { parsePitch } from './beyer/notation.js';
 import { Mentor } from './mentor.js';
 
@@ -352,11 +353,12 @@ show.init();
 const progress = new CourseProgress();
 const banner = document.getElementById('course-banner');
 const cb = (id) => document.getElementById(id);
-let courseItem = null;     // {intro:index} | {section, level} | {final} | {beyer:{level,group,no}}
-// Kurs ekranında hangi kurs görünür: Beyer (temel metot) ya da Passacaglia; bu tarayıcıda hatırlanır
+let courseItem = null;     // {intro:index} | {section, level} | {final} | {bk:{book,level,group,no}}
+// Bölüm bölüm kitaplar (src/book.js): kurs ekranında aynı sayfalarla gösterilir
+const BOOKS = { beyer: BEYER, parca: PIECES };
+// Kurs ekranında hangi kurs görünür: Beyer (temel metot), Parçalar ya da Passacaglia; bu tarayıcıda hatırlanır
 let courseView = 'beyer';
 try { courseView = localStorage.getItem('courseView') || 'beyer'; } catch { /* depolama kapalı */ }
-const BEYER_POINTS = 15;   // küçük bir alıştırma: Passacaglia seviyesinden az
 const goTab = (t) => document.querySelector(`.tab[data-tab="${t}"]`).click();
 const LOCK_SVG = '<svg class="lock" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 5V4a3 3 0 1 1 6 0v1h.5c.3 0 .5.2.5.5v5c0 .3-.2.5-.5.5h-7a.5.5 0 0 1-.5-.5v-5c0-.3.2-.5.5-.5H3zm1.5 0h3V4a1.5 1.5 0 0 0-3 0v1z"/></svg>';
 // yıldız verilmeden bitirilmiş (puan sisteminden önceki) seviye: ✓
@@ -376,12 +378,14 @@ function renderLedger() {
   cb('st-stars').textContent = progress.totalStars();
   cb('st-streak').textContent = `${st.streak} gün`;
   cb('st-time').textContent = `${Math.floor(st.practiceSec / 60)} dk`;
-  const pct = courseView === 'beyer' ? progress.beyerRatio(beyerTotal()) : progress.ratio();
+  const bk = BOOKS[courseView];
+  const pct = bk ? progress.bookRatio(bk.prefix, bk.total()) : progress.ratio();
   cb('course-pct').textContent = `%${Math.round(pct * 100)}`;
 }
 
 const COURSE_HEAD = {
   beyer: ['Vorschule im Klavierspiel · Op. 101 · 1851', 'Beyer', 'Ferdinand Beyer — piyanoya ilk adımdan, kitabın sırasıyla seviye seviye'],
+  parca: ['Türküler ve sevilen ezgiler', 'Parçalar', 'Sevdiğin ezgiyi adım adım: önce sağ el, sonra sol el, sonra iki el'],
   passacaglia: ['Süit No. 7 · HWV 432 · Londra, 1720', 'Passacaglia', 'G. F. Händel — sıfırdan parçanın tamamına, bölüm bölüm'],
 };
 function renderCourse() {
@@ -393,7 +397,7 @@ function renderCourse() {
   list.innerHTML = '';
   list.className = '';
   document.querySelector('#course-panel .folio').classList.remove('lvl-open');
-  if (courseView === 'beyer') { renderBeyer(list); return; }
+  if (BOOKS[courseView]) { renderBook(list, BOOKS[courseView]); return; }
   const next = progress.next();
 
   const page = (numeral, title, latin, meta, cls) => {
@@ -446,11 +450,11 @@ function renderCourse() {
   }
 }
 
-/** Beyer: sıradaki (bitmemiş ilk) alıştırma — kitabın sırasıyla; hepsi seçilebilir, bu yalnız öneri */
-function nextBeyer(after = null) {
-  const order = beyerOrder();
-  const undone = (it) => !progress.isDone(beyerKey(it.level, it.group), it.no);
-  if (after) {
+/** Kitapta sıradaki (bitmemiş ilk) alıştırma — kitabın sırasıyla; hepsi seçilebilir, bu yalnız öneri */
+function nextIn(book, after = null) {
+  const order = book.order();
+  const undone = (it) => !progress.isDone(book.key(it.level, it.group), it.no);
+  if (after && after.level) {
     // az önce çalınanın ardından gelen ilk bitmemiş alıştırma (öğrenci istediği yerden ilerler)
     const i = order.findIndex((it) => it.level === after.level && it.group === after.group && it.no === after.no);
     const nx = order.slice(i + 1).find(undone);
@@ -459,54 +463,54 @@ function nextBeyer(after = null) {
   return order.find(undone) || null;
 }
 
-// ── Beyer sayfaları: bölüm haritası (#beyer) ve bölüm sayfası (#beyer/3) ──
-let beyerLevel = null;                     // açık bölüm; null = harita
-function beyerRoute() {
-  const m = /^#beyer(?:\/(\d+))?$/.exec(location.hash);
+// ── Kitap sayfaları: harita (#beyer, #parca) ve bölüm sayfası (#beyer/3, #parca/1) ──
+let openLevel = null;                      // açık bölüm; null = harita
+function bookRoute() {
+  const m = /^#(beyer|parca)(?:\/(\d+))?$/.exec(location.hash);
   if (!m) return false;
-  beyerLevel = m[1] ? Number(m[1]) : null;
-  if (!BEYER_LEVELS.some((l) => l.id === beyerLevel)) beyerLevel = null;
+  courseView = m[1];
+  openLevel = m[2] ? Number(m[2]) : null;
+  if (!BOOKS[courseView].levels.some((l) => l.id === openLevel)) openLevel = null;
   return true;
 }
-const goBeyer = (id) => { location.hash = id ? `#beyer/${id}` : '#beyer'; };
+const goLevel = (book, id) => { location.hash = id ? `#${book.id}/${id}` : `#${book.id}`; };
 window.addEventListener('hashchange', () => {
-  if (!beyerRoute()) return;
-  courseView = 'beyer';
+  if (!bookRoute()) return;
   if (!document.querySelector('.tab[data-tab="course"]').classList.contains('active')) goTab('course');
   else renderCourse();
-  document.getElementById(beyerLevel ? 'course-list' : 'course-panel').scrollIntoView({ block: 'start' });
+  document.getElementById(openLevel ? 'course-list' : 'course-panel').scrollIntoView({ block: 'start' });
 });
 
 /** Bölümün alıştırma sayıları: [biten, toplam] */
-function levelCount(lv) {
-  if (!isReady(lv)) return [0, 0];
+function levelCount(book, lv) {
+  if (!book.isReady(lv)) return [0, 0];
   let done = 0, total = 0;
-  for (const g of lv.groups) g.list.forEach((_, i) => { total++; if (progress.isDone(beyerKey(lv.id, g.key), i + 1)) done++; });
+  for (const g of lv.groups) g.list.forEach((_, i) => { total++; if (progress.isDone(book.key(lv.id, g.key), i + 1)) done++; });
   return [done, total];
 }
 const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-function renderBeyer(list) {
-  document.querySelector('#course-panel .folio').classList.toggle('lvl-open', beyerLevel != null);
-  if (beyerLevel == null) renderBeyerMap(list);
-  else renderBeyerLevel(list, BEYER_LEVELS.find((l) => l.id === beyerLevel));
+function renderBook(list, book) {
+  document.querySelector('#course-panel .folio').classList.toggle('lvl-open', openLevel != null);
+  if (openLevel == null) renderBookMap(list, book);
+  else renderBookLevel(list, book, book.levels.find((l) => l.id === openLevel));
 }
 
-/** Harita: kademeler ve bölüm kartları */
-function renderBeyerMap(list) {
-  const next = nextBeyer();
+/** Harita: kademeler ve bölüm satırları */
+function renderBookMap(list, book) {
+  const next = nextIn(book);
   list.className = 'beyer-map';
   let stage = 0;
-  for (const lv of BEYER_LEVELS) {
+  for (const lv of book.levels) {
     if (lv.stage !== stage) {
       stage = lv.stage;
       const h = document.createElement('h3');
       h.className = 'stage-head';
-      h.textContent = STAGE_TITLES[stage];
+      h.textContent = book.stages[stage];
       list.appendChild(h);
     }
-    const ready = isReady(lv);
-    const [done, total] = levelCount(lv);
+    const ready = book.isReady(lv);
+    const [done, total] = levelCount(book, lv);
     const isNext = !!next && next.level === lv.id;
     const state = !ready ? 'soon' : done === total ? 'done' : done > 0 ? 'going' : 'new';
     const label = { soon: 'Yakında', done: 'Tamamlandı', going: 'Devam et', new: 'Başla' }[state];
@@ -522,8 +526,8 @@ function renderBeyerMap(list) {
         <span class="lv-meta">${done}/${total} alıştırma</span>` : '<span class="lv-meta">Notaları kitaptan aktarılıyor</span>'}
       </span>
       <span class="lv-go">${label} ›</span>`;
-    b.setAttribute('aria-label', `Bölüm ${lv.id}: ${lv.title}. ${label}`);
-    b.addEventListener('click', () => goBeyer(lv.id));
+    b.setAttribute('aria-label', `${lv.id}: ${lv.title}. ${label}`);
+    b.addEventListener('click', () => goLevel(book, lv.id));
     list.appendChild(b);
   }
 }
@@ -555,37 +559,37 @@ function positionSvg(thumbR, thumbL) {
 }
 
 /** Alıştırmanın kısa künyesi: eller, ölçü, ölçü sayısı, eşlik */
-function exMeta(lv, g, ex, i) {
-  const song = beyerSong(lv.id, g.key, i + 1);
+function exMeta(book, lv, g, ex, i) {
+  const song = book.song(lv.id, g.key, i + 1);
   const beats = song.notes.reduce((a, s) => a + s.d, 0);
   const hands = ex.r && ex.l ? 'İki el' : ex.r ? 'Sağ el' : 'Sol el';
-  return { hands, meter: `${ex.meter}/4`, bars: Math.round(beats / ex.meter), acc: !!ex.a };
+  return { hands, meter: song.meterLabel || `${ex.meter}/4`, bars: Math.round(beats / ex.meter), acc: !!ex.a };
 }
 
 /** Bölüm sayfası: ne öğreneceksin, el pozisyonu, nasıl çalışılır, alıştırmalar */
-function renderBeyerLevel(list, lv) {
+function renderBookLevel(list, book, lv) {
   list.className = 'beyer-level';
-  const ready = isReady(lv);
-  const [done, total] = levelCount(lv);
-  const next = nextBeyer();
+  const ready = book.isReady(lv);
+  const [done, total] = levelCount(book, lv);
+  const next = nextIn(book);
   const first = ready ? lv.groups[0].list[0] : null;
-  const idx = BEYER_LEVELS.indexOf(lv);
-  const prev = BEYER_LEVELS[idx - 1], nxt = BEYER_LEVELS[idx + 1];
+  const idx = book.levels.indexOf(lv);
+  const prev = book.levels[idx - 1], nxt = book.levels[idx + 1];
 
   const head = document.createElement('section');
   head.className = 'lvl-head';
   head.innerHTML = `
-    <button class="lvl-back" type="button">‹ Bölümler</button>
+    <button class="lvl-back" type="button">‹ ${book.id === 'parca' ? 'Parçalar' : 'Bölümler'}</button>
     <div class="lvl-title-row">
       <span class="lv-num big">${lv.id}</span>
       <div>
-        <p class="lvl-over">${esc(STAGE_TITLES[lv.stage])} · ${esc(lv.range)} · kitapta s. ${esc(lv.pages)}</p>
+        <p class="lvl-over">${esc(book.stages[lv.stage])} · ${esc(lv.range)}${lv.pages ? ` · kitapta s. ${esc(lv.pages)}` : ''}</p>
         <h3 class="lvl-title">${esc(lv.title)}</h3>
         <p class="lvl-goal">${esc(lv.goal)}</p>
       </div>
     </div>
     ${ready ? `<div class="lvl-progress"><span class="lv-bar"><i style="width:${Math.round((done / total) * 100)}%"></i></span><span>${done}/${total} alıştırma</span></div>` : ''}`;
-  head.querySelector('.lvl-back').addEventListener('click', () => goBeyer(null));
+  head.querySelector('.lvl-back').addEventListener('click', () => goLevel(book, null));
   list.appendChild(head);
 
   const info = document.createElement('section');
@@ -618,18 +622,18 @@ function renderBeyerLevel(list, lv) {
     list.appendChild(p);
   } else {
     for (const g of lv.groups) {
-      const key = beyerKey(lv.id, g.key);
+      const key = book.key(lv.id, g.key);
       const sec = document.createElement('section');
       sec.className = 'ex-list';
       const doneN = g.list.filter((_, i) => progress.isDone(key, i + 1)).length;
       sec.innerHTML = `<h4 class="ex-list-head"><span>${esc(g.title)}</span><span class="ex-count">${doneN}/${g.list.length}</span></h4><p class="ex-hint">${esc(g.hint)}</p><div class="ex-rows"></div>`;
       const rows = sec.querySelector('.ex-rows');
       g.list.forEach((ex, i) => {
-        const it = { level: lv.id, group: g.key, no: i + 1 };
+        const it = { book: book.id, level: lv.id, group: g.key, no: i + 1 };
         const isDone = progress.isDone(key, it.no);
         const st = progress.stars(key, it.no);
         const isNext = !!next && next.level === it.level && next.group === it.group && next.no === it.no;
-        const m = exMeta(lv, g, ex, i);
+        const m = exMeta(book, lv, g, ex, i);
         const name = g.name ? g.name(ex) : `${g.title} ${it.no}`;
         const b = document.createElement('button');
         b.className = 'ex-row' + (isDone ? ' done' : '') + (isNext ? ' next' : '');
@@ -642,7 +646,7 @@ function renderBeyerLevel(list, lv) {
           <span class="ex-state">${isDone ? (st ? `<b>${'★'.repeat(st)}</b>${'☆'.repeat(3 - st)}` : '✓') : isNext ? 'Sıradaki' : ''}</span>
           <span class="ex-play" aria-hidden="true">▶</span>`;
         b.setAttribute('aria-label', `${name}${isDone ? ', tamamlandı' : ''}${isNext ? ', sıradaki' : ''}. Çal`);
-        b.addEventListener('click', () => startBeyer(it));
+        b.addEventListener('click', () => startBook(it));
         rows.appendChild(b);
       });
       list.appendChild(sec);
@@ -653,7 +657,7 @@ function renderBeyerLevel(list, lv) {
   nav.className = 'lvl-nav';
   nav.innerHTML = `${prev ? `<button type="button" data-go="${prev.id}">‹ ${prev.id}. ${esc(prev.title)}</button>` : '<span></span>'}
     ${nxt ? `<button type="button" data-go="${nxt.id}">${nxt.id}. ${esc(nxt.title)} ›</button>` : '<span></span>'}`;
-  nav.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => goBeyer(Number(b.dataset.go))));
+  nav.querySelectorAll('[data-go]').forEach((b) => b.addEventListener('click', () => goLevel(book, Number(b.dataset.go))));
   list.appendChild(nav);
 }
 
@@ -679,16 +683,17 @@ function setAccomp(on) {
 try { setAccomp(localStorage.getItem('accomp') !== '0'); } catch { setAccomp(true); }
 accompBtn.addEventListener('click', () => setAccomp(!player.accomp));
 
-function startBeyer(it) {
-  courseItem = { beyer: it };
+function startBook(it) {
+  courseItem = { bk: it };
   // "Kursa dön" bu alıştırmanın bölümüne döner (hashchange tetiklemeden adresi güncelle)
-  beyerLevel = it.level;
-  history.replaceState(null, '', `#beyer/${it.level}`);
+  courseView = it.book;
+  openLevel = it.level;
+  history.replaceState(null, '', `#${it.book}/${it.level}`);
   show.showKeys([]);
-  const song = beyerSong(it.level, it.group, it.no);
+  const song = BOOKS[it.book].song(it.level, it.group, it.no);
   stopAll();
   selectSong(song);
-  player.loop = true;                       // Beyer: her numara "öğretmen memnun kalana dek" tekrarlanır
+  player.loop = true;                       // her alıştırma "öğretmen memnun kalana dek" tekrarlanır (Beyer)
   document.getElementById('chk-loop').checked = true;
   setSpeed(song.course.speed);
   goTab('show');
@@ -701,6 +706,8 @@ function startBeyer(it) {
 for (const b of document.querySelectorAll('.course-switch [data-course]')) {
   b.addEventListener('click', () => {
     courseView = b.dataset.course;
+    openLevel = null;
+    history.replaceState(null, '', BOOKS[courseView] ? `#${courseView}` : location.pathname + location.search);
     try { localStorage.setItem('courseView', courseView); } catch { /* depolama kapalı */ }
     renderCourse();
   });
@@ -792,16 +799,17 @@ cb('cb-rate').addEventListener('click', (e) => {
   const b = e.target.closest('[data-stars]');
   if (!b || !courseItem) return;
   const stars = Number(b.dataset.stars);
-  const bz = courseItem.beyer;
-  const s = bz ? beyerKey(bz.level, bz.group) : courseItem.final ? 'F' : courseItem.section;
+  const bz = courseItem.bk;
+  const book = bz && BOOKS[bz.book];
+  const s = bz ? book.key(bz.level, bz.group) : courseItem.final ? 'F' : courseItem.section;
   const l = bz ? bz.no : courseItem.final ? courseItem.final : courseItem.level;
   const before = progress.rank().index;
-  const lvBefore = bz ? levelCount(BEYER_LEVELS.find((x) => x.id === bz.level)) : null;
-  const gained = bz ? progress.complete(s, l, stars, BEYER_POINTS) : progress.complete(s, l, stars);
+  const lvBefore = bz ? levelCount(book, book.levels.find((x) => x.id === bz.level)) : null;
+  const gained = bz ? progress.complete(s, l, stars, book.points) : progress.complete(s, l, stars);
   const r = progress.rank();
   // Ustaların tebriği: bölüm bittiyse kutlama, değilse yıldıza göre
-  const lv = bz && BEYER_LEVELS.find((x) => x.id === bz.level);
-  const lvAfter = lv ? levelCount(lv) : null;
+  const lv = bz && book.levels.find((x) => x.id === bz.level);
+  const lvAfter = lv ? levelCount(book, lv) : null;
   if (lv && lvAfter[0] === lvAfter[1] && lvBefore[0] < lvBefore[1]) mentor.levelDone(lv.title);
   else mentor.complete(stars, r.index > before ? r.title : null);
   const promo = r.index > before ? ` · yeni unvan: <b>${r.title}</b>` : (r.next ? ` · ${r.next.title} unvanına ${fmtPts(r.toNext)}` : '');
@@ -814,10 +822,11 @@ cb('cb-course').addEventListener('click', () => {
 
 /** Sıradaki seviyeye geç (yoksa kurs ekranına dön) */
 function continueCourse() {
-  if (courseItem ? courseItem.beyer : courseView === 'beyer') {
-    const nb = nextBeyer(courseItem && courseItem.beyer);
+  const bk = courseItem ? courseItem.bk : (BOOKS[courseView] ? { book: courseView } : null);
+  if (bk) {
+    const nb = nextIn(BOOKS[bk.book], bk);
     if (!nb) { banner.classList.add('hidden'); goTab('course'); return; }
-    startBeyer(nb);
+    startBook(nb);
     return;
   }
   const n = progress.next();
@@ -851,8 +860,8 @@ showSelect.addEventListener('change', () => {
   if (!showSelect.value.startsWith('kurs-')) { banner.classList.add('hidden'); courseItem = null; show.showKeys([]); }
 });
 
-// Adres #beyer veya #beyer/3 ise kurs sekmesi o sayfayla açılır
-if (beyerRoute()) { courseView = 'beyer'; goTab('course'); }
+// Adres #beyer, #beyer/3, #parca, #parca/1 ise kurs sekmesi o sayfayla açılır
+if (bookRoute()) goTab('course');
 
 // URL ile sekme açma: ?tab=lessons | ?tab=three
 const urlTab = new URLSearchParams(location.search).get('tab');

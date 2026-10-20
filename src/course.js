@@ -278,14 +278,15 @@ export class CourseProgress {
     for (const f of FINAL_LEVELS) if (!this.isDone('F', f.id) && this.finalOpen(f.id)) return { final: f.id };
     return null;
   }
-  /** 0..1: Passacaglia'da bitirilen seviye oranı (Beyer anahtarları "B" ile başlar, sayılmaz) */
+  /** 0..1: Passacaglia'da bitirilen seviye oranı (anahtarları "3-2", "F-F1"; kitaplarınki harfle başlar) */
   ratio() {
     const total = SECTIONS.length * LEVELS.length + FINAL_LEVELS.length;
-    return Object.keys(this.state.done).filter((k) => !k.startsWith('B')).length / total;
+    return Object.keys(this.state.done).filter((k) => /^(\d+|F)-/.test(k)).length / total;
   }
-  /** 0..1: Beyer'de bitirilen alıştırma oranı */
-  beyerRatio(total) {
-    return total ? Object.keys(this.state.done).filter((k) => k.startsWith('B')).length / total : 0;
+  /** 0..1: bir kitapta (Beyer "B", Parçalar "S") bitirilen alıştırma oranı */
+  bookRatio(prefix, total) {
+    const re = new RegExp(`^${prefix}[0-9]`);
+    return total ? Object.keys(this.state.done).filter((k) => re.test(k)).length / total : 0;
   }
 }
 

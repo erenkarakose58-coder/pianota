@@ -228,6 +228,8 @@ let stepCount = 0;
 // Beyer alıştırmaları da (kitabın parmaklarıyla) — 3B el her basışta doğru parmakla inmeli
 const BC5 = await import('./src/beyer/course.js');
 const BEYER_SONGS = BC5.beyerOrder().map((it) => BC5.beyerSong(it.level, it.group, it.no));
+const { PIECES } = await import('./src/pieces/course.js');
+BEYER_SONGS.push(...PIECES.order().map((it) => PIECES.song(it.level, it.group, it.no)));
 const perFinger = Array.from({ length: 2 }, () => Array(5).fill(0));
 for (const song of [...SONGS, ...BEYER_SONGS]) {
   perf.releaseAll();
@@ -316,7 +318,7 @@ for (const song of [...SONGS, ...BEYER_SONGS]) {
   }
 }
 console.log(`  ${stepCount} adım çalındı`);
-console.log(`  (Beyer: ${BEYER_SONGS.length} alıştırma dahil) basan parmak hedefe 8 mm+ uzak, sağ/sol p1..p5: ${JSON.stringify(perFinger)}`);
+console.log(`  (Beyer + Parçalar: ${BEYER_SONGS.length} alıştırma dahil) basan parmak hedefe 8 mm+ uzak, sağ/sol p1..p5: ${JSON.stringify(perFinger)}`);
 check(R.wrist < 0.003, 'bilek hedefe oturuyor (kol yetişiyor)', `en kötü ${mm(R.wrist)} @ ${worstAt.wrist || '-'}`);
 check(R.tip < 0.015, 'parmak ucu hedefine oturuyor', `en kötü ${mm(R.tip)} @ ${worstAt.tip || '-'}`);
 check(R.offKey === 0, 'basan parmak ucu doğru tuşun üstünde', R.offKey ? `${R.offKey} ıska, örn ${worstAt.offKey}` : 'tümü isabetli');
@@ -404,6 +406,35 @@ console.log('\n── 8. Beyer Op. 101 ──');
   check(drift === 0, 'her parçada eller ve eşlik aynı uzunlukta (tekrarlar dahil)', driftAt || 'tümü');
   const s1 = BC.beyerSong(1, 'R', 1);
   check(s1.notes[0].r[0] === 72 && s1.notes.reduce((a, x) => a + x.d, 0) === 12, 'Sağ el 1: Do5 ile başlar, tekrarla 12 vuruş');
+}
+
+// ── 9. Parçalar ───────────────────────────────────────────────────────────
+console.log('\n── 9. Parçalar ──');
+{
+  const { parseVoice } = await import('./src/beyer/notation.js');
+  const order = PIECES.order();
+  let errs = 0, firstErr = '', noFinger = 0, drift = 0;
+  for (const it of order) {
+    try {
+      const sg = PIECES.song(it.level, it.group, it.no);
+      for (const st of sg.notes) for (const h of ['r', 'l']) if (st[h] && !st['f' + h]) noFinger++;
+    } catch (e) { errs++; firstErr ||= e.message; }
+  }
+  for (const lv of PIECES.levels) for (const g of lv.groups) g.list.forEach((ex) => {
+    const lens = [ex.r, ex.l].filter(Boolean).map((src) => { const ev = parseVoice(src, ex.meter, 'x').filter((e) => !e.thumb); return ev.at(-1).t + ev.at(-1).d; });
+    if (new Set(lens).size > 1) drift++;
+  });
+  check(order.length === 8, 'Sarı Gelin: 8 adım (sağ el A, B, tamamı · sol el · iki el A, B, yavaş, tempo)', String(order.length));
+  check(errs === 0, 'Sarı Gelin: her ölçü tam (6/8 = 3 vuruş)', firstErr || 'tümü');
+  check(noFinger === 0, 'Sarı Gelin: her basışın parmağı var');
+  check(drift === 0, 'Sarı Gelin: iki el aynı uzunlukta');
+  // Ezgi kaynakla aynı (Commons: nota + CC0 MIDI): ilk iki ölçü ve 17 ölçü
+  const full = PIECES.song(1, 'R', 3);
+  const mel = full.notes.filter((x) => x.r).map((x) => x.r[0]);
+  const beats = full.notes.reduce((a, x) => a + x.d, 0);
+  check(mel.slice(0, 10).join() === [62, 62, 62, 69, 69, 70, 67, 67, 65, 69].join() && beats === 51,
+    'Sarı Gelin: ezgi kaynakla aynı başlar (Re Re Re La | La Si♭ Sol Sol Fa La), 17 ölçü', `${beats / 3} ölçü`);
+  check(mel.filter((m) => m === 68).length === 2 && Math.min(...mel) === 62 && Math.max(...mel) === 72, 'Sarı Gelin: aralık Re4–Do5, B bölümünde iki La♭');
 }
 
 console.log(`\n${fail === 0 ? '✅ Tüm kontroller geçti' : `❌ ${fail} kontrol başarısız`}`);

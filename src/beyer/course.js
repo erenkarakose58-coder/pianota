@@ -5,7 +5,7 @@
 // Kitabın her bölümü bir seviye; notaları aktarılmış alıştırmalar çalınabilir,
 // henüz aktarılmamışlar "hazırlanıyor" olarak kilitli görünür.
 
-import { toSteps } from './notation.js';
+import { makeBook } from '../book.js';
 import { RIGHT, LEFT, BOTH } from './stufe1.js';
 import { NO1 } from './no1.js';
 import { NO2 } from './no2.js';
@@ -95,39 +95,19 @@ export const BEYER_LEVELS = [
 
 export const STAGE_TITLES = { 1: 'Birinci kademe', 2: 'İkinci kademe', 3: 'Ek' };
 
+// Kitap nesnesi (src/book.js): kurs ekranı ve şov bandı bunu okur
+export const BEYER = makeBook({
+  id: 'beyer', prefix: 'B', levels: BEYER_LEVELS, stages: STAGE_TITLES,
+  titlePrefix: 'Beyer · ', bpm: BPM, points: 15,
+});
+
 /** Seviye çalınabilir mi (notaları aktarıldı mı) */
-export const isReady = (lv) => !!lv.groups;
-
+export const isReady = BEYER.isReady;
 /** İlerleme anahtarı: B<seviye><grup>-<numara>  (ör. B1R-3) */
-export const beyerKey = (levelId, groupKey) => `B${levelId}${groupKey}`;
-
+export const beyerKey = BEYER.key;
 /** Bir alıştırmanın şarkısı */
-export function beyerSong(levelId, groupKey, no) {
-  const lv = BEYER_LEVELS.find((x) => x.id === levelId);
-  const g = lv.groups.find((x) => x.key === groupKey);
-  const ex = g.list[no - 1];
-  const label = `Beyer ${lv.title} · ${g.title} ${no}`;
-  return {
-    id: `kurs-beyer-${levelId}${groupKey}-${no}`,
-    level: 'kurs',
-    title: `Beyer · ${g.name ? g.name(ex) : `${g.title} ${no}`}`,
-    desc: g.hint,
-    bpm: ex.bpm || lv.bpm || BPM,
-    beatsPerMeasure: ex.meter,
-    notes: toSteps(ex, label),
-    course: { beyer: { level: levelId, group: groupKey, no }, speed: 0.75, hint: g.hint },
-  };
-}
-
+export const beyerSong = BEYER.song;
 /** Kursun sırası: hazır seviyelerin bütün alıştırmaları, kitaptaki sırayla */
-export function beyerOrder() {
-  const out = [];
-  for (const lv of BEYER_LEVELS) {
-    if (!isReady(lv)) continue;
-    for (const g of lv.groups) g.list.forEach((_, i) => out.push({ level: lv.id, group: g.key, no: i + 1 }));
-  }
-  return out;
-}
-
+export const beyerOrder = BEYER.order;
 /** Toplam hazır alıştırma sayısı */
-export const beyerTotal = () => beyerOrder().length;
+export const beyerTotal = BEYER.total;

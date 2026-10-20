@@ -91,7 +91,7 @@ export class SheetMusic {
     const title = el('text', { x: W / 2, y: 22, class: 'sheet-title', 'text-anchor': 'middle' }, svg);
     title.textContent = song.title.replace(/^\d+\.\s*/, '');
     const sub = el('text', { x: W / 2, y: 36, class: 'sheet-sub', 'text-anchor': 'middle' }, svg);
-    sub.textContent = `♩ = ${song.bpm} · ${L.per === 3 ? '3/4' : '4/4'}`;
+    sub.textContent = `♩ = ${song.bpm} · ${song.meterLabel || `${L.per}/4`}`;
 
     const mWidth = (RIGHT - LEFT - 18) / MEASURES_PER_SYSTEM; // ilk ölçüde anahtar payı
     for (let sys = 0; sys < systems; sys++) {
