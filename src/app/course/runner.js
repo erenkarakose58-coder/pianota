@@ -55,7 +55,12 @@ export function createRunner({ session, stage, progress, mentor, router, toast }
     banner.classList.add('hidden');
     stage.show.showKeys([]);
   }
-  session.on('song', (song) => { if (song !== ownSong) clear(); });
+  // Kurs dışından şarkı yüklendi: bant kapanır, kursun yavaş çalışma hızı da bırakılır
+  session.on('song', (song) => {
+    if (song === ownSong) return;
+    if (item) session.setSpeed(1);
+    clear();
+  });
 
   function open(next, song, { loop }) {
     ownSong = song;

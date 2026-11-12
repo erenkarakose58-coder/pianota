@@ -165,6 +165,7 @@ async def main():
         check(page.url.endswith('#sov') and await page.evaluate(PLAYING), 'Dersler: şarkı Şov’da açıldı ve çalıyor')
         check(not await page.evaluate(BANNER), 'kurs dışı şarkıda bant kapandı')
         check(await page.input_value('#show-song') == 'sevinc-sarkisi', 'seçici doğru şarkıyı gösteriyor')
+        check(await page.text_content('#show-speed-value') == '1.00×', 'kurs dışı şarkı asıl hızında (1×) başlar', await page.text_content('#show-speed-value'))
         await page.click('#show-stop')
 
         # Parçalar
