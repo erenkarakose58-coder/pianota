@@ -1,6 +1,6 @@
 # Passacaille notalarını partisyondan çıkarma
 
-`src/songs/handel-passacaille.data.js` bu betiklerle üretildi.
+`src/content/songs/handel-passacaille.data.js` bu betiklerle üretildi.
 
 Kaynak: IMSLP #130582 — Handel, Suite 7 HWV 432, Passacaille; P. Gouin dizgisi
 (Les Éditions Outremontaises 2006, CC BY-SA 4.0). Müzik kamu malıdır (1720).

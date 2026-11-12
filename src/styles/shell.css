@@ -1,0 +1,61 @@
+/* ── Kabuk: üst menü, sayfa gövdesi, alt bilgi ── */
+.topbar {
+  position: sticky; top: 0; z-index: 40; height: var(--topbar-h);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 0 32px; background: var(--bg); border-bottom: 1px solid var(--border);
+}
+.brand { display: flex; align-items: baseline; gap: 10px; color: var(--text); text-decoration: none; }
+.brand-icon { width: 26px; height: 26px; color: var(--accent); align-self: center; }
+.brand-name { font: 700 1.5rem/1 var(--f-display); letter-spacing: -.03em; }
+.brand-tag { font: 400 .9rem var(--f-text); color: var(--muted); }
+
+.tabs { display: flex; gap: 2px; }
+.tab {
+  position: relative; display: flex; align-items: center; min-height: 42px; padding: 10px 14px;
+  color: var(--muted); font: 500 .95rem var(--f-text); text-decoration: none; white-space: nowrap;
+  transition: color .15s;
+}
+.tab svg { display: none; }
+.tab:hover { color: var(--text); }
+.tab.active { color: var(--text); font-weight: 600; }
+.tab.active::after { content: ''; position: absolute; left: 14px; right: 14px; bottom: 4px; height: 2px; background: var(--accent); }
+.tab:focus-visible { outline-offset: -2px; }
+
+main { flex: 1; display: flex; flex-direction: column; padding: var(--pad) var(--pad-x); }
+
+.site-foot {
+  padding: 12px 16px; text-align: center; background: var(--bg); border-top: 1px solid var(--border);
+  color: var(--muted); font: 400 .78rem/1.5 var(--f-text);
+}
+
+@media (max-width: 700px), (max-height: 520px) {
+  .topbar { padding: 0 14px; }
+  .brand-name { font-size: 1.3rem; }
+  .brand-tag { display: none; }
+}
+/* Kısa ekran (yatay telefon): menü üstte kalır, incelir */
+@media (max-height: 520px) {
+  .brand-name { font-size: 1.15rem; }
+  .brand-icon { width: 22px; height: 22px; }
+  .tab { min-height: 36px; padding: 6px 9px; font-size: .86rem; }
+  .tab.active::after { left: 9px; right: 9px; bottom: 2px; }
+  .site-foot { padding: 6px 12px; font-size: .7rem; }
+}
+/* Telefon (dik): menü ekranın altına iner (başparmak mesafesi), simgeli beş düğme */
+@media (max-width: 700px) and (min-height: 521px) {
+  .tabs {
+    position: fixed; z-index: 45; left: 0; right: 0; bottom: 0;
+    height: calc(var(--tabbar-h) + env(safe-area-inset-bottom, 0px)); padding-bottom: env(safe-area-inset-bottom, 0px);
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 0;
+    background: var(--bg); border-top: 1px solid var(--border);
+  }
+  .tab { flex-direction: column; justify-content: center; gap: 3px; min-height: 0; padding: 6px 2px; font-size: .7rem; }
+  .tab svg { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .tab.active::after { left: 32%; right: 32%; top: 0; bottom: auto; }
+  .tab-wide { display: none; }
+  .site-foot { font-size: .72rem; }
+}
+
+/* Tam ekran desteklenmeyen tarayıcılarda (iPhone) sahne sayfayı kaplar */
+body.immersive { overflow: hidden; }
+body.immersive .topbar, body.immersive .tabs, body.immersive .site-foot { display: none; }

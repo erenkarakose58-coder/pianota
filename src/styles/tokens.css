@@ -1,0 +1,52 @@
+/* ── Değişkenler: renk, yazı, ölçü ── */
+:root {
+  color-scheme: dark;
+
+  /* Abanoz & fildişi: piyanonun kendi malzemeleri */
+  --bg: #131110;          /* abanoz */
+  --panel: #1b1816;
+  --panel2: #24201d;
+  --panel3: #2f2a26;
+  --border: rgba(239, 233, 223, .10);
+  --border2: rgba(239, 233, 223, .2);
+  --text: #efe9df;        /* fildişi */
+  --text2: #cfc6b8;
+  --muted: #968c7f;
+
+  /* Tek vurgu: tuşların altındaki keçenin kırmızısı */
+  --accent: #d6452f;
+  --accent-hi: #ec6a52;
+  --accent-ink: #fff6f0;
+  --accent-soft: rgba(214, 69, 47, .13);
+  --note-right: #d6452f;  /* sağ el */
+  --note-left: #8fb3c9;   /* sol el */
+  --star: #e3b24f;        /* pirinç */
+
+  /* Kâğıt yüzeyler: nota kâğıdı, ustaların balonu */
+  --paper: #f3eee6;
+  --ink: #1b1816;
+  --ink2: #5c534a;
+  --ink-accent: #c23b26;
+
+  --radius: 6px;
+  --f-display: 'Bricolage Grotesque', 'Instrument Sans', system-ui, sans-serif;
+  --f-text: 'Instrument Sans', system-ui, sans-serif;
+
+  /* Kabuk ölçüleri: sahne bunlardan kalan yüksekliği doldurur */
+  --topbar-h: 64px;
+  --tabbar-h: 0px;        /* telefonda alt menü */
+  --pad: 16px;            /* sayfa kenar boşluğu */
+  --pad-x: 24px;
+}
+
+/* Telefon (dik): menü alta iner */
+@media (max-width: 700px) {
+  :root { --topbar-h: 50px; --pad: 10px; --pad-x: 10px; }
+}
+@media (max-width: 700px) and (min-height: 521px) {
+  :root { --tabbar-h: 58px; }
+}
+/* Kısa ekran (yatay telefon): kabuk incelir, yükseklik sahneye kalır */
+@media (max-height: 520px) {
+  :root { --topbar-h: 44px; --pad: 6px; --pad-x: 10px; }
+}

@@ -1,0 +1,113 @@
+/* ── Çalma denetimleri ─────────────────────────────────────────────────────
+   Çal düğmesi keçe kırmızısı daire; diğerleri ince çerçeveli. Üç düzen:
+   geniş: tek satır · orta: iki satır · telefon: üç kısa satır. */
+.show-bar {
+  display: flex; align-items: center; gap: 10px 12px;
+  padding: 10px 16px; background: var(--panel); border-top: 1px solid var(--border);
+}
+.tb-main, .tb-tools, .tb-speed { display: flex; align-items: center; gap: 8px; }
+.tb-seek { flex: 1 1 200px; min-width: 0; display: flex; align-items: center; gap: 12px; }
+
+#show-play {
+  width: calc(var(--btn, 42px) + 8px); height: calc(var(--btn, 42px) + 8px); border-radius: 50%;
+  color: var(--accent-ink); background: var(--accent); border-color: var(--accent);
+}
+#show-play:hover { background: var(--accent-hi); border-color: var(--accent-hi); color: var(--accent-ink); }
+#show-play svg { width: 20px; height: 20px; }
+#show-play .ico-pause, #show-play.playing .ico-play { display: none; }
+#show-play.playing .ico-pause { display: inline; }
+
+.show-select {
+  flex: 0 1 270px; min-width: 0; height: 42px; padding: 0 12px;
+  background: var(--panel2); color: var(--text); border: 1px solid var(--border2); border-radius: 4px;
+  font: 500 .94rem var(--f-text); text-overflow: ellipsis;
+}
+.show-select:hover { border-color: var(--text2); }
+.show-select optgroup { color: var(--muted); font-style: normal; }
+.show-select option { color: var(--text); background: var(--panel2); }
+
+.show-time { flex: none; color: var(--muted); font: 500 .86rem var(--f-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Konum: ince çizgi, fildişi tutamak */
+.show-progress { flex: 1; min-width: 60px; height: 28px; position: relative; display: flex; align-items: center; cursor: pointer; touch-action: none; }
+.show-progress::before { content: ''; position: absolute; left: 0; right: 0; height: 3px; background: var(--panel3); }
+#show-progress-bar { position: relative; height: 3px; width: 0; background: var(--accent); }
+#show-progress-bar::after {
+  content: ''; position: absolute; right: -7px; top: -5.5px; width: 14px; height: 14px; border-radius: 50%;
+  background: var(--text); box-shadow: 0 1px 4px rgba(0, 0, 0, .5);
+}
+.show-progress:focus-visible { outline-offset: 4px; border-radius: 4px; }
+
+/* Hız */
+.speed-chips { display: flex; }
+.speed-chips .chip {
+  height: 32px; min-width: 46px; padding: 0 10px; margin-left: -1px; border-radius: 0;
+  color: var(--text2); font: 600 .8rem var(--f-text); font-variant-numeric: tabular-nums;
+}
+.speed-chips .chip:first-child { margin-left: 0; border-radius: 4px 0 0 4px; }
+.speed-chips .chip:last-child { border-radius: 0 4px 4px 0; }
+.speed-chips .chip:hover { color: var(--text); }
+.speed-chips .chip.active { color: var(--bg); background: var(--text); border-color: var(--text); }
+#show-speed { width: 120px; accent-color: var(--accent); }
+#show-speed-value { min-width: 5ch; color: var(--text); font: 600 .86rem var(--f-text); font-variant-numeric: tabular-nums; text-align: right; }
+
+/* Ölçü aralığı: düğmenin üstünde açılan küçük menü */
+.range-pop { position: relative; }
+.range-pop > summary { list-style: none; }
+.range-menu {
+  position: absolute; z-index: 20; right: 0; bottom: calc(100% + 10px); width: 250px; padding: 14px;
+  background: var(--panel2); border: 1px solid var(--border2); border-radius: var(--radius); box-shadow: 0 14px 34px rgba(0, 0, 0, .55);
+  display: grid; gap: 10px;
+}
+.range-title { font: 700 .95rem var(--f-display); color: var(--text); }
+.range-row { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+.measure-select {
+  flex: 1; min-width: 0; height: 36px; padding: 0 8px;
+  background: var(--panel); color: var(--text); border: 1px solid var(--border2); border-radius: 4px; font: 500 .9rem var(--f-text);
+}
+.range-info { color: var(--muted); font-size: .82rem; line-height: 1.4; }
+
+/* Geniş ama sıkışık: ince ayar sürgüsü yerine yalnız hazır hızlar */
+@media (max-width: 1340px) { #show-speed { display: none; } }
+
+/* Orta: çal + konum + araçlar üstte; şarkı ve hız altta */
+@media (max-width: 1180px) {
+  .show-bar {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas: "main seek tools" "song song speed";
+  }
+  .tb-main { grid-area: main; }
+  .tb-seek { grid-area: seek; }
+  .tb-tools { grid-area: tools; justify-self: end; }
+  .show-select { grid-area: song; width: 100%; max-width: 420px; }
+  .tb-speed { grid-area: speed; justify-self: end; }
+  #show-speed { display: block; }
+}
+
+/* Telefon: konum · çal + araçlar · şarkı + hız */
+@media (max-width: 700px) {
+  .show-bar {
+    --btn: clamp(34px, 9.6vw, 40px);
+    grid-template-columns: minmax(0, 1fr) auto; gap: 6px 8px; padding: 8px 10px;
+    grid-template-areas: "seek seek" "main tools" "song speed";
+  }
+  .tb-main, .tb-tools { gap: 4px; }
+  .tb-tools { justify-self: end; }
+  #show-play { width: var(--btn); height: var(--btn); }
+  #show-real, #show-speed { display: none; }
+  .show-select { height: 36px; max-width: none; font-size: .88rem; padding: 0 8px; }
+  .speed-chips .chip { min-width: 40px; padding: 0 6px; }
+  #show-speed-value { min-width: 4.6ch; font-size: .8rem; }
+  .show-time { font-size: .8rem; }
+}
+
+/* Kısa ekran (yatay telefon): tek ince satır; şarkı Dersler'den seçilir */
+@media (max-height: 520px) {
+  .show-bar { --btn: 34px; display: flex; flex-wrap: nowrap; gap: 8px; padding: 6px 10px; }
+  .tb-main, .tb-tools { gap: 6px; }
+  .tb-tools { justify-self: auto; }
+  .tb-seek { flex: 1 1 110px; gap: 8px; }
+  #show-play { width: var(--btn); height: var(--btn); }
+  .show-select, #show-speed, #show-speed-value, #show-real { display: none; }
+  .speed-chips .chip { height: 30px; min-width: 40px; padding: 0 6px; }
+  .range-menu { bottom: calc(100% + 6px); }
+}

@@ -45,12 +45,13 @@ globalThis.window.AudioContext = class {
 };
 
 const THREE = await import('three');
-const T = await import('./src/tuning.js');
-const P = await import('./src/piano.js');
-const { SONGS, resolveNote, n: noteNum } = await import('./src/songs.js');
-const { audio } = await import('./src/audio.js');
-const { loadCharacter } = await import('./src/character.js');
-const { RiggedPerformer } = await import('./src/performer-piano.js');
+const T = await import('./src/core/tuning.js');
+const P = await import('./src/scene/piano.js');
+const { SONGS } = await import('./src/content/songs.js');
+const { resolveNote, n: noteNum } = await import('./src/core/steps.js');
+const { audio } = await import('./src/core/audio.js');
+const { loadCharacter } = await import('./src/scene/character.js');
+const { RiggedPerformer } = await import('./src/scene/performer-piano.js');
 
 const mm = (v) => (v * 1000).toFixed(1) + ' mm';
 const deg = (r) => (r * 180 / Math.PI).toFixed(0) + '°';
@@ -123,7 +124,7 @@ console.log('\n── 3. Ses sentezi ──');
   check(clipEdge < 0.01, 'sentez yedeği: başlangıçta klik yok', clipEdge.toFixed(4));
 
   // Gerçek kayıtlar: 30 nota × 4 katman dosyası var mı, her nota en yakın kayda ±1,5 yarım tonda mı
-  const { SAMPLE_MIDIS, LAYERS } = await import('./src/audio.js');
+  const { SAMPLE_MIDIS, LAYERS } = await import('./src/core/audio.js');
   const missing = [];
   for (const m of SAMPLE_MIDIS) for (const L of LAYERS) {
     const f = path.join(PUBLIC, audio.fileOf(m, L));
@@ -162,7 +163,7 @@ for (const song of SONGS) {
 
 // Passacaglia: Handel'in orijinali partisyondan — her ölçü 4/4'e tam oturmalı
 {
-  const { MEASURES } = await import('./src/songs/handel-passacaille.data.js');
+  const { MEASURES } = await import('./src/content/songs/handel-passacaille.data.js');
   const bad = MEASURES.map((m, i) => [i + 1, m.reduce((a, s) => a + s[0], 0)]).filter(([, t]) => Math.abs(t - 4) > 1e-9);
   check(MEASURES.length === 64 && bad.length === 0, 'Handel Passacaille: 64 ölçü, hepsi 4 vuruş', bad.length ? `bozuk: ${bad.map(([n, t]) => n + '=' + t).join(', ')}` : '64 ölçü');
   // ilk ölçü: temanın bilinen açılışı (Si♭4–Re5 / Do5–Mi♭5 / La4–Do5 / Si♭4–Re5, sol elde Sol minör)
@@ -226,9 +227,9 @@ const R = { tip: 0, wrist: 0, bend: 0, palm: 0, yaw: 0, solid: 0, offKey: 0, bel
 const worstAt = {};
 let stepCount = 0;
 // Beyer alıştırmaları da (kitabın parmaklarıyla) — 3B el her basışta doğru parmakla inmeli
-const BC5 = await import('./src/beyer/course.js');
-const BEYER_SONGS = BC5.beyerOrder().map((it) => BC5.beyerSong(it.level, it.group, it.no));
-const { PIECES } = await import('./src/pieces/course.js');
+const { BEYER } = await import('./src/content/beyer/course.js');
+const BEYER_SONGS = BEYER.order().map((it) => BEYER.song(it.level, it.group, it.no));
+const { PIECES } = await import('./src/content/pieces/course.js');
 BEYER_SONGS.push(...PIECES.order().map((it) => PIECES.song(it.level, it.group, it.no)));
 const perFinger = Array.from({ length: 2 }, () => Array(5).fill(0));
 for (const song of [...SONGS, ...BEYER_SONGS]) {
@@ -366,12 +367,11 @@ console.log('\n── 7. Kıyafet ──');
 // ── 8. Beyer Op. 101 ──────────────────────────────────────────────────────
 console.log('\n── 8. Beyer Op. 101 ──');
 {
-  const BC = await import('./src/beyer/course.js');
-  const order = BC.beyerOrder();
+  const order = BEYER.order();
   let errs = 0, noFinger = 0, outOfPos = 0, firstErr = '';
   for (const it of order) {
     try {
-      const s = BC.beyerSong(it.level, it.group, it.no);
+      const s = BEYER.song(it.level, it.group, it.no);
       for (const st of s.notes) {
         for (const h of ['r', 'l']) {
           if (!st[h]) continue;
@@ -389,29 +389,29 @@ console.log('\n── 8. Beyer Op. 101 ──');
   check(per(4) === 9, '4. seviye: No. 3–11 düetler', String(per(4)));
   check(per(5) === 20, '5. seviye: No. 12–31 iki elli parçalar', String(per(5)));
   check(per(6) === 19, '6. seviye: No. 32–49 + sekizlik alıştırması', String(per(6)));
-  const n29 = BC.beyerSong(5, 'P', 18).notes;
+  const n29 = BEYER.song(5, 'P', 18).notes;
   check(n29.filter((s) => s.r).length < n29.filter((s) => s.r || s.l).length && n29.some((s) => s.hr > 4), 'No. 29: bağlı nota uzar, yeniden basılmaz');
-  const withAcc = order.filter((x) => x.level >= 2 && x.level <= 4).every((x) => BC.beyerSong(x.level, x.group, x.no).notes.some((st) => st.a));
+  const withAcc = order.filter((x) => x.level >= 2 && x.level <= 4).every((x) => BEYER.song(x.level, x.group, x.no).notes.some((st) => st.a));
   check(withAcc, 'No. 1–11: her parçada öğretmen eşliği var');
   check(errs === 0, 'her alıştırma okunuyor ve her ölçü tam', firstErr || 'tümü');
   check(noFinger === 0 && outOfPos === 0, 'her basışın parmağı var (1–5)', `${noFinger} eksik, ${outOfPos} aralık dışı`);
   // Tekrarlar açıldıktan sonra sağ el, sol el ve eşlik aynı uzunlukta olmalı (yoksa kayarlar)
-  const { parseVoice } = await import('./src/beyer/notation.js');
+  const { parseVoice } = await import('./src/core/notation.js');
   let drift = 0, driftAt = '';
-  for (const lv of BC.BEYER_LEVELS) for (const g of lv.groups || []) g.list.forEach((ex, i) => {
+  for (const lv of BEYER.levels) for (const g of lv.groups || []) g.list.forEach((ex, i) => {
     const lens = [ex.r, ex.l, ...[].concat(ex.a || [])].filter(Boolean)
       .map((src) => { const ev = parseVoice(src, ex.meter, 'x'); return ev.length ? ev.at(-1).t + ev.at(-1).d : 0; });
     if (new Set(lens).size > 1) { drift++; driftAt ||= `${lv.id}${g.key} ${ex.label || i + 1}: ${lens.join('/')}`; }
   });
   check(drift === 0, 'her parçada eller ve eşlik aynı uzunlukta (tekrarlar dahil)', driftAt || 'tümü');
-  const s1 = BC.beyerSong(1, 'R', 1);
+  const s1 = BEYER.song(1, 'R', 1);
   check(s1.notes[0].r[0] === 72 && s1.notes.reduce((a, x) => a + x.d, 0) === 12, 'Sağ el 1: Do5 ile başlar, tekrarla 12 vuruş');
 }
 
 // ── 9. Parçalar ───────────────────────────────────────────────────────────
 console.log('\n── 9. Parçalar ──');
 {
-  const { parseVoice } = await import('./src/beyer/notation.js');
+  const { parseVoice } = await import('./src/core/notation.js');
   const order = PIECES.order();
   let errs = 0, firstErr = '', noFinger = 0, drift = 0;
   for (const it of order) {

@@ -1,4 +1,4 @@
-"""MusicXML (.mxl) → ölçü ölçü kısa yazım (src/beyer/notation.js biçimine yakın).
+"""MusicXML (.mxl) → ölçü ölçü kısa yazım (src/core/notation.js biçimine yakın).
 Kullanım: python mxl.py dosya.mxl
 Her parça/porte için: ölçü no | ses: simgeler (akorlar +, süre w/h/q/e/s, nokta)."""
 import sys, zipfile, re

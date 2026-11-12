@@ -1,0 +1,215 @@
+/* ── Kurs sayfaları ────────────────────────────────────────────────────────
+   Sayfa başlığı (folio), ilerleme özeti, Passacaglia listesi, kitap haritası
+   (#beyer) ve bölüm sayfası (#beyer/3). Aynı başlık ve satır kalıplarını Dersler
+   ve Serbest Çal da kullanır. */
+
+/* ── Sayfa başlığı ── */
+.folio { max-width: 1120px; width: 100%; margin-inline: auto; padding: 18px 0 28px; }
+.folio-head { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-bottom: 26px; }
+.folio-over { font: 500 .92rem var(--f-text); color: var(--muted); }
+.folio-title { font: 800 clamp(2.6rem, 6vw, 4.4rem)/.95 var(--f-display); letter-spacing: -.045em; color: var(--text); margin: 2px 0 6px; }
+.folio-sub { font: 400 1.08rem/1.5 var(--f-text); color: var(--text2); max-width: 56ch; }
+.folio-foot { margin-top: 30px; padding-top: 14px; border-top: 1px solid var(--border); color: var(--muted); font-size: .86rem; display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* Kurs seçici */
+.course-switch { display: flex; gap: 22px; margin-bottom: 26px; border-bottom: 1px solid var(--border); width: 100%; overflow-x: auto; scrollbar-width: none; }
+.course-switch::-webkit-scrollbar { display: none; }
+.course-switch button {
+  position: relative; flex: none; padding: 0 0 10px; white-space: nowrap;
+  font: 500 .95rem var(--f-text); color: var(--muted); background: none; border: 0;
+}
+.course-switch button:hover { color: var(--text); }
+.course-switch button[aria-selected="true"] { color: var(--text); }
+.course-switch button[aria-selected="true"]::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--accent); }
+.course-switch button:focus-visible { outline-offset: -2px; }
+
+/* İlerleme özeti: kutu yok, ince çizgiler arasında tek satır */
+.ledger {
+  margin-top: 22px; width: 100%;
+  display: grid; grid-template-columns: auto 1fr auto; gap: 18px; align-items: center;
+  padding: 14px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+}
+.seal {
+  width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+  font: 700 1.2rem var(--f-display); color: var(--text); border: 1.5px solid var(--accent);
+}
+.rank { min-width: 0; }
+.rank-title { font: 700 1.25rem var(--f-display); letter-spacing: -.02em; color: var(--text); }
+.rank-bar { height: 4px; background: var(--panel3); overflow: hidden; margin: 7px 0 5px; max-width: 320px; }
+#rank-fill { height: 100%; width: 0; background: var(--accent); transition: width .4s; }
+.rank-next { font-size: .86rem; color: var(--muted); }
+.stats { display: flex; }
+.stats > div { padding: 0 18px; border-left: 1px solid var(--border); }
+.stats dt { font: 400 .78rem var(--f-text); color: var(--muted); }
+.stats dd { margin-top: 1px; font: 700 1.2rem var(--f-display); color: var(--text); white-space: nowrap; }
+.numeral, .seal, .stats dd { font-variant-numeric: lining-nums tabular-nums; }
+.quill-btn {
+  margin-top: 18px; min-height: 44px; padding: 0 22px;
+  font: 600 .95rem var(--f-text); color: var(--accent-ink); background: var(--accent);
+  border: 0; border-radius: 4px; transition: background .15s;
+}
+.quill-btn::after { content: ' →'; }
+.quill-btn:hover { background: var(--accent-hi); }
+.quill-btn:focus-visible { outline-offset: 3px; }
+@media (max-width: 760px) {
+  .ledger { grid-template-columns: auto 1fr; }
+  .stats { grid-column: 1 / -1; flex-wrap: wrap; row-gap: 10px; }
+  .stats > div { padding: 0 14px; }
+  .stats > div:first-child { border-left: 0; padding-left: 0; }
+}
+
+/* ── Passacaglia: çizgiyle ayrılmış sütunlar ── */
+.passacaglia-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 28px 32px; align-items: start; }
+.page { padding: 14px 0 0; border-top: 2px solid var(--text); }
+.page.current { border-top-color: var(--accent); }
+.page.locked { opacity: .5; }
+.page-head { display: grid; grid-template-columns: auto 1fr; gap: 0 14px; align-items: baseline; padding-bottom: 10px; margin-bottom: 4px; }
+.numeral { grid-row: span 2; font: 800 2.2rem/1 var(--f-display); letter-spacing: -.04em; color: var(--text); min-width: 1.4ch; }
+.page.current .numeral { color: var(--accent); }
+.page-title { font: 700 1.12rem/1.25 var(--f-display); letter-spacing: -.01em; color: var(--text); }
+.page-meta { font-size: .84rem; color: var(--muted); line-height: 1.4; }
+.toc { list-style: none; }
+.toc-row {
+  width: 100%; display: flex; align-items: center; gap: 10px; min-height: 40px;
+  padding: 6px 2px; background: none; border: 0; border-top: 1px solid var(--border); text-align: left;
+  font: 500 .95rem var(--f-text); color: var(--text2);
+}
+.toc-row:hover:not(:disabled) { color: var(--text); }
+.toc-row:disabled { cursor: not-allowed; color: var(--muted); opacity: .75; }
+.toc-row .no { font: 600 .82rem var(--f-text); color: var(--muted); min-width: 2ch; font-variant-numeric: tabular-nums; }
+.toc-row .lead { flex: 1; }
+.toc-row .stars { font-size: .9rem; letter-spacing: 1px; color: var(--border2); white-space: nowrap; }
+.toc-row .stars b { color: var(--star); font-weight: 400; }
+.toc-row.next { color: var(--accent-hi); font-weight: 600; }
+.toc-row.next .no, .toc-row.next .stars { color: var(--accent-hi); }
+.toc-row svg.lock { width: 12px; height: 12px; fill: currentColor; opacity: .6; }
+.toc-row:focus-visible { outline-offset: -2px; }
+
+/* ── Kitap haritası: içindekiler sayfası gibi satırlar, büyük rakamlar ── */
+/* İlerleme çubuğu küçük beyaz tuşlar; dolanlar keçe kırmızısı */
+.lv-bar {
+  display: block; height: 10px; width: 100%; max-width: 220px; margin-top: 10px; position: relative;
+  background: repeating-linear-gradient(90deg, var(--panel3) 0 7px, transparent 7px 9px);
+}
+.lv-bar i { display: block; height: 100%; background: repeating-linear-gradient(90deg, var(--accent) 0 7px, transparent 7px 9px); }
+
+.stage-head {
+  margin: 34px 0 6px; font: 700 1.5rem var(--f-display); letter-spacing: -.025em; color: var(--text);
+  display: flex; align-items: baseline; gap: 12px;
+}
+.stage-head:first-child { margin-top: 0; }
+.stage-head::after { content: ''; flex: 1; height: 1px; background: var(--border); transform: translateY(-6px); }
+.lv-card {
+  width: 100%; display: grid; grid-template-columns: 84px 1fr auto; gap: 20px; align-items: center; text-align: left;
+  padding: 20px 4px; border: 0; border-top: 1px solid var(--border); background: none;
+  font: inherit; color: var(--text); transition: background .15s;
+}
+.stage-head + .lv-card { border-top: 0; }
+.lv-card:hover { background: linear-gradient(90deg, rgba(239, 233, 223, .035), transparent 70%); }
+.lv-card:hover .lv-go { color: var(--text); }
+.lv-card.soon { opacity: .55; }
+.lv-num { font: 800 3.4rem/1 var(--f-display); letter-spacing: -.06em; color: var(--text); font-variant-numeric: lining-nums; text-align: right; }
+.lv-card.next .lv-num { color: var(--accent); }
+.lv-card.done .lv-num { color: var(--star); }
+.lv-card.soon .lv-num { color: var(--muted); }
+.lv-num.big { font-size: clamp(4.5rem, 10vw, 7rem); line-height: .85; text-align: left; flex: none; }
+.lv-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.lv-range { font: 500 .86rem var(--f-text); color: var(--muted); }
+.lv-range b { color: var(--accent); font-weight: 600; }
+.lv-title { font: 700 1.3rem/1.2 var(--f-display); letter-spacing: -.02em; color: var(--text); }
+.lv-blurb { font-size: .96rem; line-height: 1.45; color: var(--text2); max-width: 60ch; }
+.lv-meta { font: 500 .8rem var(--f-text); color: var(--muted); font-variant-numeric: tabular-nums; margin-top: 4px; }
+.lv-go { font: 600 .92rem var(--f-text); color: var(--text2); white-space: nowrap; }
+.lv-card.next .lv-go { color: var(--accent-hi); }
+.lv-card.soon .lv-go { color: var(--muted); font-weight: 500; }
+
+/* ── Bölüm sayfası ── */
+.folio.lvl-open .folio-sub, .folio.lvl-open .quill-btn { display: none; }
+.lvl-head { padding: 0 0 22px; border-bottom: 1px solid var(--border); margin-bottom: 26px; }
+.lvl-back { font: 500 .92rem var(--f-text); color: var(--muted); background: none; border: 0; padding: 4px 0; margin-bottom: 18px; }
+.lvl-back:hover { color: var(--text); }
+.lvl-title-row { display: flex; gap: 26px; align-items: flex-end; }
+.lvl-over { font: 500 .9rem var(--f-text); color: var(--muted); }
+.lvl-title { margin: 4px 0 8px; font: 800 clamp(1.9rem, 4vw, 2.8rem)/1.02 var(--f-display); letter-spacing: -.04em; color: var(--text); }
+.lvl-goal { font-size: 1.02rem; line-height: 1.55; color: var(--text2); max-width: 70ch; }
+.lvl-progress { display: flex; align-items: center; gap: 14px; margin-top: 18px; font: 500 .86rem var(--f-text); color: var(--muted); }
+.lvl-progress .lv-bar { margin: 0; max-width: 360px; height: 12px; }
+
+/* Bilgi: kutusuz üç sütun, aralarında ince çizgi */
+.lvl-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); margin-bottom: 34px; }
+.lvl-card { padding: 0 24px; border-left: 1px solid var(--border); }
+.lvl-card:first-child { padding-left: 0; border-left: 0; }
+.lvl-card h4, .ex-list-head { margin: 0 0 14px; font: 700 1.05rem var(--f-display); letter-spacing: -.01em; color: var(--text); }
+.lvl-card h4 small { font: 400 .8rem var(--f-text); color: var(--muted); }
+.learn { list-style: none; display: grid; gap: 10px; }
+.learn li { position: relative; padding-left: 20px; line-height: 1.5; font-size: .95rem; color: var(--text2); }
+/* madde işareti: küçük bir beyaz tuş */
+.learn li::before { content: ''; position: absolute; left: 0; top: 5px; width: 8px; height: 14px; border-radius: 0 0 2px 2px; background: var(--text); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .18); }
+.how ol { list-style: none; counter-reset: how; display: grid; gap: 10px; font-size: .94rem; line-height: 1.5; color: var(--text2); }
+.how li { counter-increment: how; position: relative; padding-left: 26px; }
+.how li::before { content: counter(how); position: absolute; left: 0; top: 0; font: 800 1.05rem/1.4 var(--f-display); color: var(--accent); }
+.how ol b { color: var(--text); font-weight: 600; }
+.pos-kb { display: block; width: 100%; height: auto; max-height: 150px; }
+.pos-kb .pk-w { fill: var(--text); stroke: var(--bg); stroke-width: 1.2; }
+.pos-kb .pk-w.on.R { fill: #f6dcd5; }
+.pos-kb .pk-w.on.L { fill: #dbe7ee; }
+.pos-kb .pk-b { fill: var(--bg); }
+.pos-kb .pk-dot.R, .pos-legend .sw.R { fill: var(--ink-accent); background: var(--ink-accent); }
+.pos-kb .pk-dot.L, .pos-legend .sw.L { fill: #4f7489; background: #4f7489; }
+.pos-kb .pk-f { fill: #fff; font: 700 12px var(--f-text); text-anchor: middle; }
+.pos-kb .pk-n { fill: var(--muted); font: 500 9.5px var(--f-text); text-anchor: middle; }
+.pos-kb .pk-n.on { fill: var(--text); font-weight: 700; }
+.pos-legend { margin-top: 10px; font-size: .82rem; color: var(--muted); }
+.pos-legend .sw { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+
+.lvl-soon { display: flex; gap: 8px; align-items: center; padding: 16px 0; color: var(--text2); margin-bottom: 14px; border-top: 1px solid var(--border); }
+.lvl-soon svg.lock { width: 14px; height: 14px; fill: currentColor; flex: none; }
+
+/* Alıştırma satırları: iki sütun, çizgiyle ayrılmış (Dersler listesi de bunu kullanır) */
+.ex-list { margin-bottom: 30px; }
+.ex-list-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 4px; font-size: 1.5rem; letter-spacing: -.025em; }
+.ex-list-head .ex-count { font: 500 .9rem var(--f-text); color: var(--muted); letter-spacing: 0; }
+.ex-hint { margin-bottom: 14px; font-size: .95rem; line-height: 1.55; color: var(--text2); max-width: 75ch; }
+.ex-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); column-gap: 36px; border-top: 1px solid var(--border2); }
+.ex-row {
+  display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto; gap: 12px; align-items: center; text-align: left;
+  padding: 12px 2px; border: 0; border-bottom: 1px solid var(--border); background: none; font: inherit; color: var(--text);
+}
+.ex-row:hover .ex-name { text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+.ex-no { font: 700 1.25rem var(--f-display); letter-spacing: -.03em; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ex-row.done .ex-no { color: var(--star); }
+.ex-row.next .ex-no { color: var(--accent); }
+.ex-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ex-name { font-weight: 600; font-size: .98rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ex-tags { display: flex; flex-wrap: wrap; }
+.ex-tags i { font: 400 .8rem var(--f-text); color: var(--muted); }
+.ex-tags i + i::before { content: '·'; margin: 0 6px; color: var(--border2); }
+.ex-tags i.acc { color: var(--note-left); }
+.ex-state { font: 600 .8rem var(--f-text); color: var(--accent-hi); white-space: nowrap; letter-spacing: 1px; }
+.ex-state b { color: var(--star); font-weight: 400; }
+.ex-row.done .ex-state { color: var(--border2); }
+.ex-play { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-size: .7rem; color: var(--text2); border: 1px solid var(--border2); }
+.ex-row.next .ex-play, .ex-row:hover .ex-play { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.ex-row:focus-visible, .lv-card:focus-visible { outline-offset: -2px; }
+
+.lvl-nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; padding-top: 18px; border-top: 1px solid var(--border); }
+.lvl-nav button {
+  font: 600 .95rem var(--f-text); color: var(--text2); max-width: 48%;
+  background: none; border: 0; padding: 6px 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.lvl-nav button:hover { color: var(--text); }
+
+@media (max-width: 700px) {
+  .folio { padding-top: 10px; }
+  .folio-head { margin-bottom: 20px; }
+  .course-switch { margin-bottom: 18px; }
+  .lv-card { grid-template-columns: 56px 1fr; gap: 14px; padding: 16px 2px; }
+  .lv-num { font-size: 2.4rem; }
+  .lv-go { grid-column: 2; }
+  .lvl-title-row { flex-direction: column; align-items: flex-start; gap: 6px; }
+  .lvl-card { padding: 18px 0 0; border-left: 0; border-top: 1px solid var(--border); margin-top: 18px; }
+  .lvl-card:first-child { border-top: 0; margin-top: 0; padding-top: 0; }
+  .ex-rows { grid-template-columns: 1fr; }
+  .ex-row { grid-template-columns: 34px minmax(0, 1fr) auto auto; gap: 10px; }
+  .ex-name { white-space: normal; }
+}

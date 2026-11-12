@@ -1,0 +1,14 @@
+/* ── Pianota stilleri ─────────────────────────────────────────────────────
+   Abanoz & fildişi: sıcak abanoz zemin, fildişi yazı, tek vurgu keçe kırmızısı
+   (eylem, sıradaki, sağ el); sol el çelik mavisi, yıldız pirinç. Başlık Bricolage
+   Grotesque, metin Instrument Sans. Kutu ızgarası yerine dergi düzeni: büyük
+   başlıklar, ince çizgilerle ayrılmış listeler, küçük köşeler. */
+@import './tokens.css';
+@import './base.css';
+@import './shell.css';
+@import './stage.css';
+@import './transport.css';
+@import './mentor.css';
+@import './course.css';
+@import './library.css';
+@import './free.css';

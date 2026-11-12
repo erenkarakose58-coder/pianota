@@ -24,7 +24,7 @@ her satırı ayrı bölüm sanmasın diye girinti anahtarı kapatılır (yoksa �
 
 Audiveris çıktısı olduğu gibi alınmaz: her ölçü sayfayla karşılaştırılır (noktalar, sesler, oktavlar).
 
-Aktarılan alıştırmalar `src/beyer/` altında kısa yazımla durur (bkz. `src/beyer/notation.js`);
+Aktarılan alıştırmalar `src/content/beyer/` altında kısa yazımla durur (bkz. `src/core/notation.js`);
 `node verify-piano.mjs` her ölçünün tam olduğunu ve her basışın parmağını denetler.
 
 Kitabın yapısı (içindekiler, s. 3): Birinci kademe s. 4–47 (No. 1–64), İkinci kademe

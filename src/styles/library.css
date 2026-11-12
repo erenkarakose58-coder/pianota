@@ -1,0 +1,7 @@
+/* ── Dersler: seviye seviye şarkı listesi (satır kalıbı: course.css .ex-row) ── */
+.lib-level + .lib-level { margin-top: 36px; }
+.lib-row { align-items: start; padding: 14px 2px; }
+.lib-row .ex-no { line-height: 1.15; }
+.lib-row .ex-name { font-size: 1.02rem; white-space: normal; }
+.lib-desc { font-size: .88rem; line-height: 1.45; color: var(--text2); margin: 1px 0 3px; }
+.lib-row .ex-state, .lib-row .ex-play { align-self: center; }
