@@ -23,7 +23,7 @@
 import * as THREE from 'three';
 import { solveElbow } from './performer.js';
 import { FINGER_BONE_KEYS } from './character.js';
-import { SPEC, keyX, keyPoint } from './piano.js';
+import { SPEC, keyPoint } from './piano.js';
 import { isBlack } from '../core/tuning.js';
 import { assignFingers, centerFor, FINGER_X, START_CENTER } from '../core/fingering.js';
 

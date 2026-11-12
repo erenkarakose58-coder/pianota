@@ -40,10 +40,10 @@ export class Staff {
     }
     // Akolad
     this.svg.appendChild(el('line', { x1: 20, y1: TREBLE_BOTTOM - 4 * GAP, x2: 20, y2: BASS_BOTTOM, class: 'staff-line' }));
-    const treble = el('text', { x: 26, y: TREBLE_BOTTOM + 4, class: 'clef' });
+    const treble = el('text', { x: 26, y: TREBLE_BOTTOM + 2, class: 'clef' });
     treble.textContent = '𝄞';
     this.svg.appendChild(treble);
-    const bass = el('text', { x: 28, y: BASS_BOTTOM - 14, class: 'clef bass' });
+    const bass = el('text', { x: 28, y: BASS_BOTTOM - 10, class: 'clef bass' });
     bass.textContent = '𝄢';
     this.svg.appendChild(bass);
   }

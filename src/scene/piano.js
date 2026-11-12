@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { MIDI_MIN, MIDI_MAX, isBlack } from '../core/tuning.js';
-import { SPEC, keyX, whiteIndex, KEY_STEP as STEP, KEY_MIN_X, KEY_MAX_X, KEYBOARD_WIDTH } from '../core/keys.js';
+import { SPEC, keyX, KEY_MIN_X, KEY_MAX_X, KEYBOARD_WIDTH } from '../core/keys.js';
 
 export { SPEC, keyX, KEY_MIN_X, KEY_MAX_X, KEYBOARD_WIDTH };
 

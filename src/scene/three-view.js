@@ -60,8 +60,9 @@ class NoteLabel {
     this.texture.colorSpace = THREE.SRGBColorSpace;
     this.sprite = new THREE.Sprite(new THREE.SpriteMaterial({
       map: this.texture, transparent: true, depthTest: false,
+      sizeAttenuation: false,   // ekranda hep aynı boy: yakın çekimde elleri örtmesin
     }));
-    this.sprite.scale.set(0.20, 0.10, 1);
+    this.sprite.scale.set(0.10, 0.05, 1);
     this.sprite.renderOrder = 10;
     this.sprite.visible = false;
   }

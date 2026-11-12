@@ -3,13 +3,14 @@
    kendi yükseklikleri kadar; ortadaki görünüm kalan alanı alır ve her boyuta uyar. */
 #stage-panel {
   position: relative;
+  height: calc(100vh - var(--topbar-h) - var(--tabbar-h) - 2 * var(--pad));   /* dvh bilmeyen tarayıcılar */
   height: calc(100dvh - var(--topbar-h) - var(--tabbar-h) - env(safe-area-inset-bottom, 0px) - 2 * var(--pad));
   min-height: 400px;
   display: grid; grid-template-rows: auto minmax(0, 1fr) auto;
   background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden;
 }
 #stage-panel:fullscreen { height: 100vh; border: 0; border-radius: 0; }
-body.immersive #stage-panel { position: fixed; inset: 0; z-index: 100; height: 100dvh; border: 0; border-radius: 0; }
+body.immersive #stage-panel { position: fixed; inset: 0; z-index: 100; height: 100vh; height: 100dvh; border: 0; border-radius: 0; }
 @media (max-height: 520px) { #stage-panel { min-height: 250px; } }
 /* Bant gizliyken de satırlar yerinde kalsın */
 #course-banner { grid-row: 1; }
@@ -78,7 +79,8 @@ body.immersive #stage-panel { position: fixed; inset: 0; z-index: 100; height: 1
 #show-container, #three-container { position: absolute; inset: 0; }
 #stage-panel[data-view="show"] #three-container,
 #stage-panel[data-view="show"] .view-tabs,
-#stage-panel[data-view="three"] #show-container { display: none; }
+#stage-panel[data-view="three"] #show-container,
+#stage-panel[data-view="three"] #show-real { display: none; }
 #three-container canvas { touch-action: none; }
 
 /* Dar ekran: görünüm üstte, nota kâğıdı altında kısa bir şerit */
@@ -96,7 +98,7 @@ body.immersive #stage-panel { position: fixed; inset: 0; z-index: 100; height: 1
 .sheet-bar { stroke: var(--ink); stroke-width: .9; }
 .sheet-bar.final { stroke-width: 2.4; }
 .sheet-brace { fill: none; stroke: var(--ink); stroke-width: 1.4; }
-.sheet-clef { font-size: 30px; fill: var(--ink); }
+.sheet-clef { font-family: var(--f-music); font-size: 30px; fill: var(--ink); }
 .sheet-clef.bass { font-size: 22px; }
 .sheet-mno { font: 500 7px var(--f-text); fill: #9a8f80; }
 .sheet-measure { fill: transparent; transition: fill .2s; cursor: pointer; pointer-events: all; }

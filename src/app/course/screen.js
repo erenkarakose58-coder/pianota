@@ -14,6 +14,7 @@ export function createCourseScreen({ progress, runner, router }) {
   const folio = $('#course-panel .folio');
   const switcher = byId('course-switch');
   let current = courseById(prefs.get('courseView')) || courseById(DEFAULT_COURSE);
+  let lastHash = null;        // en son açılan kurs sayfası (#beyer/3 gibi)
 
   for (const c of COURSES) {
     const b = h('button', { role: 'tab', type: 'button', 'data-course': c.id, 'aria-selected': 'false' }, esc(c.label));
@@ -38,9 +39,12 @@ export function createCourseScreen({ progress, runner, router }) {
   }
 
   function render(route = router.route) {
+    // "Kurs" sekmesi (#kurs) en son bakılan kurs sayfasına döner
+    if (route.tab === 'course' && !route.course && lastHash) { router.go(lastHash, { replace: true }); return; }
     if (route.course) current = courseById(route.course);
     prefs.set('courseView', current.id);
     const level = route.course === current.id ? route.level : null;
+    lastHash = courseHash(current.id, level);
 
     byId('folio-over').textContent = current.over;
     byId('folio-title').textContent = current.title;

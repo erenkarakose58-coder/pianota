@@ -31,6 +31,7 @@
   --radius: 6px;
   --f-display: 'Bricolage Grotesque', 'Instrument Sans', system-ui, sans-serif;
   --f-text: 'Instrument Sans', system-ui, sans-serif;
+  --f-music: 'Noto Music', 'Segoe UI Symbol', 'Apple Symbols', 'Noto Sans Symbols2', sans-serif;   /* 𝄞 𝄢 */
 
   /* Kabuk ölçüleri: sahne bunlardan kalan yüksekliği doldurur */
   --topbar-h: 64px;

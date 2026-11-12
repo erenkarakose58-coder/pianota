@@ -1,7 +1,10 @@
 // ── Nota kâğıdı ───────────────────────────────────────────────────────────
-// Çalınan parçanın partisyonu, Şov ekranının yanında dikey bir kâğıt olarak.
-// Büyük porte: sağ el Sol anahtarında, sol el Fa anahtarında. Her satırda
-// MEASURES_PER_SYSTEM ölçü; notalar ölçü içinde vuruşuna göre yerleşir.
+// Çalınan parçanın partisyonu, sahnenin yanında dikey bir kâğıt olarak.
+// Büyük porte: üstte sağ el, altta sol el. Anahtar elin çaldığı bölgeye göre
+// seçilir (çoğunlukla sağ el Sol, sol el Fa anahtarı; Beyer'in ilk parçalarında
+// sol el de orta Do'nun üstünde çalar ve kitaptaki gibi alt porte de Sol
+// anahtarıyla yazılır). Her satırda MEASURES_PER_SYSTEM ölçü; notalar ölçü
+// içinde vuruşuna göre yerleşir.
 //
 // Çalarken: o anki ölçünün zemini boyanır, çalan notalar pembe yanar, kâğıt
 // o anki satırı görünür tutacak şekilde kendiliğinden kayar.
@@ -23,14 +26,24 @@ const MEASURES_PER_SYSTEM = 2;
 const TOP_PAD = 46;               // başlık için
 
 const stepOf = (m) => spell(m).step;
-const STEP_F5 = 7 * 6 + 3;        // Sol anahtarı üst çizgi (Fa5)
-const STEP_A3 = 7 * 4 + 5;        // Fa anahtarı üst çizgi (La3)
+const STEP_F5 = 7 * 6 + 3;        // Sol anahtarında üst çizgi (Fa5)
+const STEP_A3 = 7 * 4 + 5;        // Fa anahtarında üst çizgi (La3)
 
 function el(tag, attrs = {}, parent) {
   const n = document.createElementNS(NS, tag);
   for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
   if (parent) parent.appendChild(n);
   return n;
+}
+
+/**
+ * Elin portesine hangi anahtar yakışır: notalarının ortancası orta Do ve üstündeyse
+ * Sol ('G'), altındaysa Fa ('F') anahtarı. Eli olmayan parçada alışılmış anahtar.
+ */
+function clefFor(hand, groups) {
+  const midis = groups.filter((g) => g.hand === hand).flatMap((g) => g.midis).sort((a, b) => a - b);
+  if (!midis.length) return hand === 'R' ? 'G' : 'F';
+  return midis[Math.floor(midis.length / 2)] >= 60 ? 'G' : 'F';
 }
 
 /** Şarkıyı ölçülere ve el başına "vuruş grupları"na çevir */
@@ -41,17 +54,13 @@ function layoutSong(song) {
   for (const step of song.notes) {
     const ev = resolveNote(step);
     if (ev) {
-      // Porte el'e göre değil perdeye göre: orta Do ve üstünde çalan sol el Sol anahtarına
-      // yazılır (Beyer'de sol el ezgileri böyle), çok pes çalan sağ el Fa anahtarına
-      const staff = (hand, midis) => (hand === 'L' && Math.min(...midis) >= 60 ? 'R'
-        : hand === 'R' && Math.max(...midis) < 55 ? 'L' : hand);
-      if (ev.right.length) groups.push({ beat, hand: 'R', staff: staff('R', ev.right), midis: ev.right, dur: ev.holdR });
-      if (ev.left.length) groups.push({ beat, hand: 'L', staff: staff('L', ev.left), midis: ev.left, dur: ev.holdL });
+      if (ev.right.length) groups.push({ beat, hand: 'R', midis: ev.right, dur: ev.holdR });
+      if (ev.left.length) groups.push({ beat, hand: 'L', midis: ev.left, dur: ev.holdL });
     }
     beat += step.d;
   }
   const measures = Math.max(1, Math.ceil(beat / per - 1e-9));
-  return { per, groups, measures, beats: beat };
+  return { per, groups, measures, beats: beat, clefs: { R: clefFor('R', groups), L: clefFor('L', groups) } };
 }
 
 export class SheetMusic {
@@ -103,11 +112,11 @@ export class SheetMusic {
         const m = sys * MEASURES_PER_SYSTEM + k;
         if (m >= L.measures) break;
         const x = LEFT + 18 + k * mWidth;
-        const r = el('rect', { x, y: y0 - 10, width: mWidth, height: STAFF_SPACING + STAFF_H + 20, rx: 4, class: 'sheet-measure' }, g);
+        const r = el('rect', { x, y: y0 - 20, width: mWidth, height: STAFF_SPACING + STAFF_H + 30, rx: 4, class: 'sheet-measure' }, g);
         r.addEventListener('click', () => this.onMeasureClick?.(m + 1));
         const t = el('title', {}, r); t.textContent = `${m + 1}. ölçüye git`;
         this.measureEls[m] = { rect: r, y: y0 };
-        const no = el('text', { x: x + 2, y: y0 - 4, class: 'sheet-mno' }, g);
+        const no = el('text', { x: x + 2, y: y0 - 13, class: 'sheet-mno' }, g);
         no.textContent = String(m + 1);
       }
       for (const top of [y0, yB]) {
@@ -123,10 +132,8 @@ export class SheetMusic {
         const last = m === L.measures - 1;
         el('line', { x1: x, x2: x, y1: y0, y2: yB + STAFF_H, class: last ? 'sheet-bar final' : 'sheet-bar' }, g);
       }
-      const tc = el('text', { x: LEFT + 2, y: y0 + STAFF_H - 2, class: 'sheet-clef' }, g);
-      tc.textContent = '𝄞';
-      const bc = el('text', { x: LEFT + 3, y: yB + 15, class: 'sheet-clef bass' }, g);
-      bc.textContent = '𝄢';
+      this._drawClef(g, L.clefs.R, y0);
+      this._drawClef(g, L.clefs.L, yB);
     }
 
     // Notalar
@@ -135,13 +142,21 @@ export class SheetMusic {
       const sys = Math.floor(m / MEASURES_PER_SYSTEM);
       const k = m % MEASURES_PER_SYSTEM;
       const y0 = TOP_PAD + sys * SYSTEM_H + 14;
-      const top = grp.staff === 'R' ? y0 : y0 + STAFF_SPACING;
-      const topStep = grp.staff === 'R' ? STEP_F5 : STEP_A3;
+      const top = grp.hand === 'R' ? y0 : y0 + STAFF_SPACING;
+      const topStep = L.clefs[grp.hand] === 'G' ? STEP_F5 : STEP_A3;
       const inBar = grp.beat - m * L.per;
       const x = LEFT + 18 + k * mWidth + 10 + (inBar / L.per) * (mWidth - 18);
       const els = this._drawGroup(svg, grp, x, top, topStep);
       this.noteEls.push({ beat: grp.beat, end: grp.beat + grp.dur, els });
     }
+  }
+
+  /** Portenin başına anahtar: 'G' Sol anahtarı, 'F' Fa anahtarı (`top` = üst çizgi) */
+  _drawClef(parent, clef, top) {
+    const t = clef === 'G'
+      ? el('text', { x: LEFT + 2, y: top + STAFF_H - 2, class: 'sheet-clef' }, parent)
+      : el('text', { x: LEFT + 3, y: top + 22, class: 'sheet-clef bass' }, parent);   // iki nokta Fa çizgisinin iki yanında
+    t.textContent = clef === 'G' ? '𝄞' : '𝄢';
   }
 
   /** Bir vuruştaki notaları (akor) tek sapla çiz */

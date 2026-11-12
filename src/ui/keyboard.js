@@ -3,13 +3,12 @@
 // tuşlar parlar, hangi elin çaldığı renkle gösterilir (sağ = sıcak, sol = serin).
 
 import { MIDI_MIN, MIDI_MAX, isBlack, noteLabel } from '../core/tuning.js';
+import { whiteIndex } from '../core/keys.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const WHITE_W = 22, WHITE_H = 130, BLACK_W = 13, BLACK_H = 82;
 const PAD = 8;
 
-const WHITE_OF_PC = [0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6];
-const whiteIndex = (m) => 7 * Math.floor(m / 12) + WHITE_OF_PC[m % 12];
 const WI0 = whiteIndex(MIDI_MIN);
 
 function el(tag, attrs = {}) {
@@ -26,7 +25,6 @@ export class Keyboard {
   constructor(container, onPress) {
     this.onPress = onPress;
     this.keys = new Map();
-    const whites = MIDI_MAX - MIDI_MIN + 1;
     let nWhite = 0;
     for (let m = MIDI_MIN; m <= MIDI_MAX; m++) if (!isBlack(m)) nWhite++;
     const W = nWhite * WHITE_W + PAD * 2, H = WHITE_H + PAD * 2 + 16;
@@ -48,7 +46,6 @@ export class Keyboard {
       t.textContent = noteLabel(m);
       this.svg.appendChild(t);
     }
-    void whites;
   }
 
   _addKey(m, black) {
