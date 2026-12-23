@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Pianota — piyano, tuş tuş</title>
+  <meta name="description" content="Pianota: sıfırdan piyano. Düşen notalar, nota kâğıdı, parmak numaraları ve adım adım kurslar (Beyer Op. 101, türküler, Händel Passacaglia)." />
+  <meta name="theme-color" content="#131110" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23131110'/%3E%3Crect x='6' y='8' width='20' height='16' rx='2' fill='%23efe9df'/%3E%3Cpath d='M11 8v9h3V8zM18 8v9h3V8z' fill='%23d6452f'/%3E%3Cpath d='M12.5 17v7M19.5 17v7' stroke='%23131110' stroke-width='1.2'/%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Sol ve Fa anahtarı işaretleri: her cihazda aynı görünsün diye yalnız bu iki işaret yüklenir -->
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Music&text=%F0%9D%84%9E%F0%9D%84%A2&display=swap" rel="stylesheet" />
+  <script type="module" crossorigin src="/pianota/assets/index-Cfo5kCCo.js"></script>
+  <link rel="modulepreload" crossorigin href="/pianota/assets/three-BdHRrQYz.js">
+  <link rel="stylesheet" crossorigin href="/pianota/assets/index-DKUcgfG0.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">İçeriğe geç</a>
+
+  <header class="topbar">
+    <a class="brand" href="#sov" aria-label="Pianota — ana ekran">
+      <svg class="brand-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 4v9M12 4v9M17 4v9" stroke="currentColor" stroke-width="1.8"/><path d="M7 13v7M12 13v7M17 13v7" stroke="currentColor" stroke-width="1.2" opacity=".6"/></svg>
+      <span class="brand-name">Pianota</span>
+      <span class="brand-tag">piyano, tuş tuş</span>
+    </a>
+    <nav class="tabs" aria-label="Ana menü">
+      <a class="tab" href="#sov" data-tab="show">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v8M12 3v12M18 3v5" /><path d="M3 20h18" /></svg>
+        <span>Şov</span>
+      </a>
+      <a class="tab" href="#kurs" data-tab="course">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-1.6-4.6-2-8-2v14c3.4 0 6 .4 8 2 2-1.6 4.6-2 8-2V4c-3.4 0-6 .4-8 2zM12 6v14" /></svg>
+        <span>Kurs</span>
+      </a>
+      <a class="tab" href="#serbest" data-tab="free">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="1.5" /><path d="M9 6v7M15 6v7M9 13v5M15 13v5" /></svg>
+        <span>Serbest<span class="tab-wide"> Çal</span></span>
+      </a>
+      <a class="tab" href="#dersler" data-tab="lessons">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="16.5" cy="16" r="2.5" /></svg>
+        <span>Dersler</span>
+      </a>
+      <a class="tab" href="#3d" data-tab="three">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM12 12l8-4.5M12 12L4 7.5M12 12v9" /></svg>
+        <span><span class="tab-wide">Karakter </span>3D</span>
+      </a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- Sahne: Şov (düşen notalar) ve Karakter 3D aynı çaları, bandı ve nota kâğıdını paylaşır -->
+    <section id="stage-panel" class="hidden" data-view="show" aria-label="Sahne">
+      <div id="course-banner" class="hidden" role="region" aria-label="Kurs adımı">
+        <div class="cb-text">
+          <div class="cb-title" id="cb-title"></div>
+          <button class="cb-hint" id="cb-hint" type="button" aria-expanded="false" title="Açıklamanın tamamını göster / gizle"></button>
+        </div>
+        <div class="cb-hand hidden" id="cb-hand" aria-hidden="true">
+          <svg viewBox="0 0 320 90"><g font-family="Instrument Sans,sans-serif" font-weight="700" font-size="15" text-anchor="middle">
+            <text x="80" y="86" fill="#9a9083" font-size="12">Sol el</text><text x="240" y="86" fill="#9a9083" font-size="12">Sağ el</text>
+            <g fill="#8fb3c9"><circle cx="30" cy="40" r="13"/><circle cx="55" cy="22" r="13"/><circle cx="82" cy="16" r="13"/><circle cx="108" cy="22" r="13"/><circle cx="135" cy="50" r="13"/></g>
+            <g fill="#d6452f"><circle cx="185" cy="50" r="13"/><circle cx="212" cy="22" r="13"/><circle cx="238" cy="16" r="13"/><circle cx="265" cy="22" r="13"/><circle cx="290" cy="40" r="13"/></g>
+            <g fill="#131110"><text x="30" y="45">5</text><text x="55" y="27">4</text><text x="82" y="21">3</text><text x="108" y="27">2</text><text x="135" y="55">1</text>
+            <text x="185" y="55">1</text><text x="212" y="27">2</text><text x="238" y="21">3</text><text x="265" y="27">4</text><text x="290" y="45">5</text></g>
+          </g></svg>
+        </div>
+        <div class="cb-actions">
+          <button class="chip" id="cb-listen" type="button">Baştan çal</button>
+          <button class="chip" id="cb-prev" type="button">‹ Geri</button>
+          <button class="chip cb-primary" id="cb-next" type="button">İleri ›</button>
+          <button class="chip hidden" id="cb-accomp" type="button" aria-pressed="true" title="Kitapta öğretmenin çaldığı eşlik partisi">Eşlik: açık</button>
+          <button class="chip cb-primary" id="cb-done" type="button">Tamamladım</button>
+          <span class="cb-rate hidden" id="cb-rate" role="group" aria-label="Nasıl gitti?">
+            <span class="cb-rate-q">Nasıl gitti?</span>
+            <button class="chip" type="button" data-stars="1"><b>★</b> Zorlandım</button>
+            <button class="chip" type="button" data-stars="2"><b>★★</b> İdare eder</button>
+            <button class="chip" type="button" data-stars="3"><b>★★★</b> Kusursuz</button>
+          </span>
+          <button class="chip" id="cb-course" type="button">Kursa dön</button>
+        </div>
+      </div>
+
+      <div class="stage-body">
+        <aside id="sheet-panel" aria-label="Nota kâğıdı"></aside>
+        <div class="stage-view" id="stage-view">
+          <div id="show-container"></div>
+          <div id="three-container"></div>
+          <div class="view-tabs" role="group" aria-label="Kamera">
+            <button class="view-tab active" type="button" data-view="full">Tam görünüm</button>
+            <button class="view-tab" type="button" data-view="keys">Tuşlar</button>
+            <button class="view-tab" type="button" data-view="side">Yandan</button>
+          </div>
+          <span class="stage-loading" id="show-loading" role="status" aria-live="polite">Piyano sesleri yükleniyor…</span>
+          <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+        </div>
+      </div>
+
+      <div class="show-bar" role="toolbar" aria-label="Çalma denetimleri">
+        <div class="tb-main">
+          <button id="show-play" class="icon-btn" type="button" aria-label="Çal" title="Çal / duraklat (Boşluk)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path class="ico-play" d="M8 5v14l11-7z"/><path class="ico-pause" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+          </button>
+          <button id="show-stop" class="icon-btn" type="button" aria-label="Durdur ve başa sar" title="Durdur ve başa sar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="1"/></svg>
+          </button>
+          <button id="show-back" class="icon-btn" type="button" aria-label="Bir ölçü geri" title="Bir ölçü geri (←)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h2v14H6zM19 5v14l-9-7z"/></svg>
+          </button>
+          <button id="show-fwd" class="icon-btn" type="button" aria-label="Bir ölçü ileri" title="Bir ölçü ileri (→)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 5h2v14h-2zM5 5v14l9-7z"/></svg>
+          </button>
+        </div>
+        <select id="show-song" class="show-select" aria-label="Şarkı"></select>
+        <div class="tb-seek">
+          <span class="show-time" id="show-time">0:00 / 0:00</span>
+          <div class="show-progress" id="show-progress" role="slider" tabindex="0" aria-label="Konum" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="show-progress-bar"></div></div>
+        </div>
+        <div class="tb-speed">
+          <div class="speed-chips" role="group" aria-label="Hız seçimi">
+            <button class="chip" type="button" data-speed="0.5">0.5×</button>
+            <button class="chip" type="button" data-speed="0.75">0.75×</button>
+            <button class="chip active" type="button" data-speed="1">1×</button>
+          </div>
+          <input type="range" id="show-speed" min="0.25" max="1.5" step="0.05" value="1" aria-label="Hız (ince ayar)" title="Hız (− / + tuşları)" />
+          <output id="show-speed-value" for="show-speed" aria-label="Hız">1.00×</output>
+        </div>
+        <div class="tb-tools">
+          <button id="show-loop" class="icon-btn" type="button" aria-label="Tekrarla" aria-pressed="false" title="Tekrarla: bitince baştan çal">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l3 3-3 3M20 6H8a4 4 0 0 0-4 4v1M7 21l-3-3 3-3M4 18h12a4 4 0 0 0 4-4v-1" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <details class="range-pop" id="show-range">
+            <summary class="icon-btn" aria-label="Ölçü aralığı" title="Yalnız seçtiğin ölçüleri çalış">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M19 5v14M9 12h6M9 12l2.5-2.5M9 12l2.5 2.5M15 12l-2.5-2.5M15 12l-2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </summary>
+            <div class="range-menu">
+              <p class="range-title">Yalnız şu ölçüleri çal</p>
+              <div class="range-row">
+                <select id="measure-start" class="measure-select" aria-label="İlk ölçü"></select>
+                <span aria-hidden="true">–</span>
+                <select id="measure-end" class="measure-select" aria-label="Son ölçü"></select>
+              </div>
+              <p class="range-info" id="measure-info"></p>
+              <button class="chip" id="range-all" type="button">Parçanın tamamı</button>
+            </div>
+          </details>
+          <button id="show-sheet" class="icon-btn" type="button" aria-label="Nota kâğıdı" aria-pressed="true" title="Nota kâğıdı">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h11l3 3v15H5z" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M8 9h8M8 12h8M8 15h8" stroke="currentColor" stroke-width="1.2"/><circle cx="10" cy="17.5" r="1.4"/></svg>
+          </button>
+          <button id="show-real" class="icon-btn" type="button" aria-label="Gerçekçi piyano görünümü" aria-pressed="false" title="Gerçekçi piyano (eğik bakış, ahşap, gölge)">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l3-4h12l3 4v6H3z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 9v4M10 9v4M14 9v4M17 9v4" stroke="currentColor" stroke-width="1.6"/><path d="M3 15v3h18v-3" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+          </button>
+          <button id="show-full" class="icon-btn" type="button" aria-label="Tam ekran" aria-pressed="false" title="Tam ekran">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Kurs: Beyer, Parçalar, Passacaglia -->
+    <section id="course-panel" class="hidden">
+      <div class="folio">
+        <header class="folio-head">
+          <div class="course-switch" id="course-switch" role="tablist" aria-label="Kurs seç"></div>
+          <p class="folio-over" id="folio-over"></p>
+          <h2 class="folio-title" id="folio-title"></h2>
+          <p class="folio-sub" id="folio-sub"></p>
+          <div class="ledger">
+            <div class="seal" id="rank-seal" aria-hidden="true">1</div>
+            <div class="rank">
+              <div class="rank-title" id="rank-title">Çırak</div>
+              <div class="rank-bar"><div id="rank-fill"></div></div>
+              <div class="rank-next" id="rank-next"></div>
+            </div>
+            <dl class="stats">
+              <div><dt>Puan</dt><dd id="st-points">0</dd></div>
+              <div><dt>Yıldız</dt><dd id="st-stars">0</dd></div>
+              <div><dt>Seri</dt><dd id="st-streak">0 gün</dd></div>
+              <div><dt>Çalışma</dt><dd id="st-time">0 dk</dd></div>
+              <div><dt>İlerleme</dt><dd id="course-pct">%0</dd></div>
+            </dl>
+          </div>
+          <button class="quill-btn" id="course-continue" type="button">Kaldığın yerden devam</button>
+        </header>
+        <div id="course-list"></div>
+        <footer class="folio-foot">
+          <span>İlerlemen ve puanın bu tarayıcıda saklanır.</span>
+          <button class="linkish" id="course-reset" type="button">İlerlemeyi sıfırla</button>
+        </footer>
+      </div>
+    </section>
+
+    <!-- Serbest çal: klavye ve çalınan nota -->
+    <section id="free-panel" class="hidden">
+      <div class="folio">
+        <header class="folio-head">
+          <p class="folio-over">88 tuş · orta Do = Do4</p>
+          <h2 class="folio-title">Serbest Çal</h2>
+          <p class="folio-sub">Tuşlara tıkla ya da dokun: sesini duy, adını ve portedeki yerini gör.</p>
+        </header>
+        <div id="note-panel">
+          <div id="note-name" aria-live="polite">—</div>
+          <div id="staff-container"></div>
+        </div>
+        <div id="keyboard-container"></div>
+      </div>
+    </section>
+
+    <!-- Dersler: kısa alıştırmalar ve parçalar -->
+    <section id="lessons-panel" class="hidden">
+      <div class="folio">
+        <header class="folio-head">
+          <p class="folio-over">Kısa alıştırmalar ve parçalar</p>
+          <h2 class="folio-title">Dersler</h2>
+          <p class="folio-sub">Birini seç: şovda düşen çubukları, notasını ve parmak numaralarını izleyerek çal.</p>
+        </header>
+        <div id="lesson-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-foot">
+    <p>Piyano sesi: Salamander Grand Piano V3, Alexander Holm (CC BY 3.0) · Görseller ve partisyon: kamu malı (Wikimedia Commons, IMSLP) · 88 tuş, orta Do = Do4</p>
+  </footer>
+
+</body>
+</html>
