@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "lint": "node tools/check-imports.mjs",
     "test": "node tools/check-imports.mjs && node verify-piano.mjs",
-    "test:e2e": "python tests/e2e.py"
+    "test:e2e": "python tests/e2e.py",
+    "deploy": "node tools/deploy.mjs"
   },
   "devDependencies": {
     "vite": "^6.0.0"
